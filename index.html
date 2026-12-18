@@ -24,23 +24,123 @@
     .shift-break  { background: #ffe4e6; color: #881337; border: 1px solid #fda4af; border-left: 4px solid #f43f5e; }
     .shift-other  { background: #ede9fe; color: #4c1d95; border: 1px solid #c4b5fd; border-left: 4px solid #8b5cf6; }
 
-    .ic-base-band {
-      background: repeating-linear-gradient(
-        -45deg,
-        #d1fae5,
-        #d1fae5 9px,
-        #ecfdf5 9px,
-        #ecfdf5 18px
-      );
-      border: 1.5px dashed #10b981;
-      transition: box-shadow 0.14s ease, border-color 0.14s ease;
+    /* Outer locked duty span wrapper: transparent at rest (individual uncovered gaps render as crisp rounded cards); highlights outline while resizing/moving */
+    .ic-base-band,
+    .duty-base-band,
+    .duty-photog-band {
+      background: transparent;
+      border: 1.5px solid transparent;
+      transition: box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
     }
     .ic-base-band.is-ic-adjusting {
       transition: none !important;
+      background: rgba(209, 250, 229, 0.35) !important;
       border: 2px solid #059669 !important;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
       z-index: 8 !important;
     }
+    .duty-photog-band.is-ic-adjusting {
+      transition: none !important;
+      background: rgba(219, 234, 254, 0.38) !important;
+      border: 2px solid #2563eb !important;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+      z-index: 8 !important;
+    }
+    .duty-base-band.is-ic-adjusting {
+      transition: none !important;
+      background: rgba(226, 232, 240, 0.4) !important;
+      border: 2px solid #475569 !important;
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.22);
+      z-index: 8 !important;
+    }
+
+    /* Clean per-gap rounded cards with whisper-soft diagonal texture & matching left accent bar */
+    .duty-gap-card {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-radius: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .duty-gap-sales {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f2fdf8,
+        #f2fdf8 8px,
+        #dff7ec 8px,
+        #dff7ec 16px
+      );
+      color: #065f46;
+      border: 1.25px dashed #6ee7b7;
+      border-left: 3.5px solid #34d399;
+    }
+    .duty-gap-photog {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f2f8ff,
+        #f2f8ff 8px,
+        #e1eefe 8px,
+        #e1eefe 16px
+      );
+      color: #1e3a8a;
+      border: 1.25px dashed #93c5fd;
+      border-left: 3.5px solid #60a5fa;
+    }
+    .duty-gap-duty {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f8fafc,
+        #f8fafc 8px,
+        #edf2f7 8px,
+        #edf2f7 16px
+      );
+      color: #475569;
+      border: 1.25px dashed #cbd5e1;
+      border-left: 3.5px solid #94a3b8;
+    }
+
+    /* Horizontal per-gap cards */
+    .duty-gap-card-x {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Borderless direct-typography click/drag trigger centered inside each gap card */
+    .duty-gap-trigger {
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      border-radius: 0.45rem;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+    .duty-gap-trigger:hover {
+      background: rgba(255, 255, 255, 0.58);
+    }
+    .duty-gap-trigger:hover .duty-swap-hint {
+      opacity: 0.95;
+    }
+    .ic-base-band.is-ic-adjusting .duty-gap-trigger,
+    .duty-photog-band.is-ic-adjusting .duty-gap-trigger,
+    .duty-base-band.is-ic-adjusting .duty-gap-trigger {
+      cursor: grabbing !important;
+    }
+
     .ic-resize-handle-y {
       position: absolute;
       left: 0;
@@ -50,25 +150,27 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 7;
+      z-index: 12;
       pointer-events: auto;
       touch-action: none;
     }
-    .ic-resize-handle-y.top { top: -4px; }
-    .ic-resize-handle-y.bottom { bottom: -4px; }
+    .ic-resize-handle-y.top { top: -5px; }
+    .ic-resize-handle-y.bottom { bottom: -5px; }
     .ic-resize-handle-y::after {
       content: "";
-      width: 34px;
-      height: 4px;
+      width: 28px;
+      height: 3.5px;
       border-radius: 999px;
-      background: #059669;
-      opacity: 0.6;
+      background: #10b981;
+      opacity: 0.45;
       transition: opacity 0.14s ease, transform 0.14s ease;
     }
     .ic-resize-handle-y:hover::after,
-    .ic-base-band.is-ic-adjusting .ic-resize-handle-y::after {
+    .ic-base-band.is-ic-adjusting .ic-resize-handle-y::after,
+    .duty-photog-band.is-ic-adjusting .ic-resize-handle-y::after,
+    .duty-base-band.is-ic-adjusting .ic-resize-handle-y::after {
       opacity: 1;
-      transform: scaleX(1.25);
+      transform: scaleX(1.3);
     }
     .ic-resize-handle-x {
       position: absolute;
@@ -79,7 +181,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 7;
+      z-index: 12;
       pointer-events: auto;
       touch-action: none;
     }
@@ -87,92 +189,27 @@
     .ic-resize-handle-x.right { right: -4px; }
     .ic-resize-handle-x::after {
       content: "";
-      width: 4px;
-      height: 24px;
+      width: 3.5px;
+      height: 22px;
       border-radius: 999px;
-      background: #059669;
-      opacity: 0.6;
+      background: #10b981;
+      opacity: 0.45;
       transition: opacity 0.14s ease, transform 0.14s ease;
     }
     .ic-resize-handle-x:hover::after,
-    .ic-base-band.is-ic-adjusting .ic-resize-handle-x::after {
+    .ic-base-band.is-ic-adjusting .ic-resize-handle-x::after,
+    .duty-photog-band.is-ic-adjusting .ic-resize-handle-x::after,
+    .duty-base-band.is-ic-adjusting .ic-resize-handle-x::after {
       opacity: 1;
-      transform: scaleY(1.2);
-    }
-    .ic-lock-pill {
-      pointer-events: auto;
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-      transition: background-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
-    }
-    .ic-lock-pill:hover {
-      background: #ecfdf5 !important;
-      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.2);
-    }
-    .ic-base-band.is-ic-adjusting .ic-lock-pill {
-      cursor: grabbing !important;
-      background: #d1fae5 !important;
-    }
-
-    .duty-base-band {
-      background: repeating-linear-gradient(
-        -45deg,
-        #e2e8f0,
-        #e2e8f0 9px,
-        #f8fafc 9px,
-        #f8fafc 18px
-      );
-      border: 1.5px dashed #94a3b8;
-      transition: box-shadow 0.14s ease, border-color 0.14s ease;
-    }
-    .duty-base-band.is-ic-adjusting {
-      transition: none !important;
-      border: 2px solid #475569 !important;
-      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.25);
-      z-index: 8 !important;
+      transform: scaleY(1.25);
     }
     .duty-base-band .ic-resize-handle-y::after,
     .duty-base-band .ic-resize-handle-x::after {
       background: #64748b;
     }
-    .duty-base-band .ic-lock-pill:hover {
-      background: #f1f5f9 !important;
-      box-shadow: 0 2px 8px rgba(71, 85, 105, 0.2);
-    }
-    .duty-base-band.is-ic-adjusting .ic-lock-pill {
-      cursor: grabbing !important;
-      background: #e2e8f0 !important;
-    }
-
-    .duty-photog-band {
-      background: repeating-linear-gradient(
-        -45deg,
-        #dbeafe,
-        #dbeafe 9px,
-        #eff6ff 9px,
-        #eff6ff 18px
-      );
-      border: 1.5px dashed #3b82f6;
-      transition: box-shadow 0.14s ease, border-color 0.14s ease;
-    }
-    .duty-photog-band.is-ic-adjusting {
-      transition: none !important;
-      border: 2px solid #2563eb !important;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
-      z-index: 8 !important;
-    }
     .duty-photog-band .ic-resize-handle-y::after,
     .duty-photog-band .ic-resize-handle-x::after {
-      background: #2563eb;
-    }
-    .duty-photog-band .ic-lock-pill:hover {
-      background: #eff6ff !important;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
-    }
-    .duty-photog-band.is-ic-adjusting .ic-lock-pill {
-      cursor: grabbing !important;
-      background: #dbeafe !important;
+      background: #3b82f6;
     }
 
     .duty-mode-switch-btn {
@@ -1220,27 +1257,42 @@
     // back into 10:30-18:00 Photog before carving 14:00-15:00!
     function healVacatedSlot(person, vS, vE, excludeId = null, slideDir = 0) {
       if (!smartMagnetic || !person || vE <= vS) return false;
+      // When an active "Other time: photog/sales" (or IC) base covers [vS, vE], leave the gap open so the base automatically reclaims it!
+      const duty = getDutyRange(person);
+      if (duty.start && duty.end && (duty.isIC || duty.mode === 'photog' || duty.mode === 'sales')) {
+        if (vS >= toMin(duty.start) && vE <= toMin(duty.end)) return false;
+      }
+
       const left = person.blocks.find(b => b.id !== excludeId && toMin(b.end) === vS);
       const right = person.blocks.find(b => b.id !== excludeId && toMin(b.start) === vE);
 
       if (left && right) {
-        const sameKind = left.type === right.type && (left.label || '') === (right.label || '');
+        const leftIsWork = left.type !== 'lunch' && left.type !== 'break';
+        const rightIsWork = right.type !== 'lunch' && right.type !== 'break';
+        if (!leftIsWork && !rightIsWork) return false;
+        const sameKind = leftIsWork && rightIsWork && left.type === right.type && (left.label || '') === (right.label || '');
         if (sameKind) {
           left.end = right.end;
           person.blocks = person.blocks.filter(b => b.id !== right.id);
           return true;
         }
-        // Different neighbor types: heal according to slide direction (or prefer extending a work shift)
-        if (slideDir > 0) {
+        // Only ever extend a work shift (NEVER stretch Lunch or Break!)
+        if (slideDir > 0 && leftIsWork) {
           left.end = fromMin(vE);
-        } else if (slideDir < 0) {
-          right.start = fromMin(vS);
-        } else {
-          const leftIsWork = left.type !== 'lunch' && left.type !== 'break';
-          if (leftIsWork) left.end = fromMin(vE);
-          else right.start = fromMin(vS);
+          return true;
         }
-        return true;
+        if (slideDir < 0 && rightIsWork) {
+          right.start = fromMin(vS);
+          return true;
+        }
+        if (leftIsWork) {
+          left.end = fromMin(vE);
+          return true;
+        }
+        if (rightIsWork) {
+          right.start = fromMin(vS);
+          return true;
+        }
       }
       return false;
     }
@@ -2724,6 +2776,10 @@
         if (durMins <= 15) {
           return `<span class="text-[11px] font-bold leading-none truncate w-full">${escHtml(titleText)} ${startStr}–${endStr}</span>`;
         } else if (durMins <= 45) {
+          if (titleText.length > 10) {
+            return `<span class="text-[11px] font-bold leading-tight truncate w-full">${escHtml(titleText)}</span>
+                    <span class="text-[10.5px] opacity-90 leading-tight tabular-nums truncate w-full">${startStr}–${endStr} (${compactDur})</span>`;
+          }
           return `<span class="text-xs font-bold leading-tight truncate w-full">${escHtml(titleText)} (${compactDur})</span>
                   <span class="text-[11px] opacity-90 leading-tight tabular-nums truncate w-full">${startStr}–${endStr}</span>`;
         }
@@ -2804,11 +2860,11 @@
           ? '調整 IC 當值時間（Other time: sales 已鎖定於此段，亦可直接拉下面綠色上下邊）'
           : '標記返工／放工時間（可點底框文字自由切換 duty time / Other time: photog / Other time: sales）';
         const modeChipCls = isPhotogMode
-          ? 'bg-[#dbeafe] text-[#1d4ed8] border-[#93c5fd] hover:bg-[#bfdbfe]'
+          ? 'bg-[#eff6ff] text-[#1d4ed8] border-[#93c5fd] hover:bg-[#dbeafe]'
           : (isSalesMode
-            ? 'bg-[#d1fae5] text-[#047857] border-[#6ee7b7] hover:bg-[#a7f3d0]'
-            : 'bg-[#f1f5f9] text-[#475569] border-[#cbd5e1] hover:bg-[#e2e8f0]');
-        const modeChipTxt = isPhotogMode ? '⇄ Other: photog' : (isSalesMode ? '⇄ Other: sales' : '⇄ duty time');
+            ? 'bg-[#ecfdf5] text-[#047857] border-[#6ee7b7] hover:bg-[#d1fae5]'
+            : 'bg-[#f8fafc] text-[#475569] border-[#cbd5e1] hover:bg-[#e2e8f0]');
+        const modeChipTxt = isPhotogMode ? '底更: Photog ⇄' : (isSalesMode ? '底更: Sales ⇄' : '底更: duty ⇄');
 
         html += `<div class="flex-1 min-w-[126px] px-1.5 py-2 border-r border-[var(--border,#e2e8f0)] ${isIC ? 'bg-[#4f46e5]/10' : ''}">
           <div class="flex items-center justify-center gap-1 cursor-pointer group" data-edit-staff="${person.id}" title="點擊編輯 ${escHtml(person.name)} 資料">
@@ -2835,7 +2891,7 @@
             <select data-quick-ic-end="${person.id}" aria-label="${escHtml(person.name)} 放工時間" class="${selCls}">${buildTimeOpts(selEndVal, !isIC)}</select>
           </div>
           ${!isIC && duty.start && duty.end ? `<div class="flex items-center justify-center mt-1">
-            <button type="button" data-cycle-duty-mode="${person.id}" class="duty-mode-switch-btn px-1.5 py-0 rounded-full text-[10px] font-bold border leading-4 transition-colors ${modeChipCls}" title="點擊直接切換斜線底框模式：duty time → Other time: photog（淡藍）→ Other time: sales（淺綠）">${modeChipTxt}</button>
+            <button type="button" data-cycle-duty-mode="${person.id}" class="duty-mode-switch-btn px-2 py-0 rounded-full text-[10px] font-semibold border leading-4 transition-colors ${modeChipCls}" title="點擊直接切換斜線底框模式：duty time → Other time: photog（淡藍）→ Other time: sales（淺綠）">${modeChipTxt}</button>
           </div>` : ''}
         </div>`;
       }
@@ -2884,7 +2940,7 @@
           html += `<div class="absolute left-0 right-0 border-t border-dashed border-[var(--border,#e2e8f0)]/55 pointer-events-none" style="top:${yOf(h * 60 + 30)}px"></div>`;
         }
 
-        // Locked diagonal base band: IC/sales => emerald; photog => light-blue; duty => slate
+        // Locked per-gap diagonal pastel cards inside transparent duty wrapper
         const duty = getDutyRange(person);
         if (duty.start && duty.end) {
           const sM = Math.max(startM, toMin(duty.start));
@@ -2895,54 +2951,51 @@
             const isSalesMode = isIC || duty.mode === 'sales';
             const isPhotogMode = !isIC && duty.mode === 'photog';
             const bandCls = isSalesMode ? 'ic-base-band' : (isPhotogMode ? 'duty-photog-band' : 'duty-base-band');
-            const pillCls = isSalesMode
-              ? 'bg-white/95 border border-[#059669]/40 text-[#047857]'
-              : (isPhotogMode
-                ? 'bg-white/95 border border-[#3b82f6]/45 text-[#1d4ed8]'
-                : 'bg-white/95 border border-[#94a3b8]/65 text-[#475569]');
-            const edgeTipS = isIC ? `上下拖拉調整 IC 返工時間（鎖定 ${duty.label}）` : `上下拖拉調整 ${person.name} 返工時間（鎖定 ${duty.label}）`;
-            const edgeTipE = isIC ? `上下拖拉調整 IC 放工時間（鎖定 ${duty.label}）` : `上下拖拉調整 ${person.name} 放工時間（鎖定 ${duty.label}）`;
+            const gapCardCls = isSalesMode ? 'duty-gap-sales' : (isPhotogMode ? 'duty-gap-photog' : 'duty-gap-duty');
+            const cardTitle = isIC ? duty.label : (isPhotogMode ? 'Photog' : (isSalesMode ? 'Sales' : 'duty time'));
+            const edgeTipS = isIC ? `上下拖拉調整 IC 返工時間（${duty.label}）` : `上下拖拉調整 ${person.name} 返工時間（${duty.label}）`;
+            const edgeTipE = isIC ? `上下拖拉調整 IC 放工時間（${duty.label}）` : `上下拖拉調整 ${person.name} 放工時間（${duty.label}）`;
             const moveTip = isIC
-              ? `已鎖定 ${duty.label}（不可刪除）· 拖拉此標籤可整體上下移動 IC 更期，或拉上下綠邊伸縮`
-              : `已鎖定 ${duty.label}（不可刪除）· 點擊文字直接切換 duty time / Other time: photog / Other time: sales；上下拖拉可整體移動；喺斜線上拖拉可加崗位格仔`;
+              ? `${duty.label}（鎖定底更）· 上下拖拉此文字可整體移動 IC 更期，或拉上下綠邊伸縮`
+              : `${duty.label}（鎖定底更）· 點擊文字直接切換 Photog / Sales / duty time；上下拖拉可整體移動；喺周圍斜線拖拉可直接疊加新格仔`;
 
             const gaps = computeUncoveredGaps(person, sM, eM);
             const cycleAttr = !isIC ? `data-cycle-duty-mode="${person.id}"` : '';
-            const switchIcon = !isIC ? '<span class="shrink-0 opacity-70 text-[10px]">⇄</span>' : '';
+            const swapHint = !isIC ? '<span class="duty-swap-hint text-[10px] opacity-40 shrink-0 transition-opacity">⇄</span>' : '';
 
-            let gapPillsHtml = '';
+            let gapCardsHtml = '';
             for (const [gs, ge] of gaps) {
-              const gh = yOf(ge) - yOf(gs);
-              const relCy = ((yOf(gs) + yOf(ge)) / 2) - (top + 1);
+              const gTop = yOf(gs) - top + 1;
+              const gh = Math.max(14, yOf(ge) - yOf(gs) - 2);
               const gRange = `${fromMin(gs)}–${fromMin(ge)}`;
               const gDur = fmtDuration(ge - gs, true);
-              if (gh >= 52) {
-                gapPillsHtml += `<div class="ic-lock-pill absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl ${pillCls} shadow-xs max-w-[94%]" style="top:${relCy}px" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
-                  <div class="inline-flex items-center gap-1 text-[11px] font-bold leading-tight max-w-full">
-                    <span class="shrink-0">🔒</span>
-                    <span class="truncate">${escHtml(duty.label)}</span>
-                    ${switchIcon}
-                  </div>
-                  <div class="text-[10px] font-semibold tabular-nums leading-tight opacity-90 whitespace-nowrap">${gRange} (${gDur})</div>
+              let innerHtml = '';
+              if (gh >= 60) {
+                innerHtml = `<div class="duty-gap-trigger flex flex-col items-center justify-center px-2 py-1 max-w-[94%]" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <span class="${isIC ? 'text-[11.5px]' : 'text-xs'} font-bold leading-tight inline-flex items-center gap-1 max-w-full">
+                    <span class="truncate">${escHtml(cardTitle)}</span>${swapHint}
+                  </span>
+                  <span class="text-[11px] opacity-90 leading-tight tabular-nums whitespace-nowrap mt-0.5">${gRange}</span>
+                  <span class="text-[10.5px] opacity-75 leading-tight whitespace-nowrap">(${gDur})</span>
                 </div>`;
-              } else if (gh >= 30) {
-                gapPillsHtml += `<div class="ic-lock-pill absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center px-1.5 py-0.5 rounded-lg ${pillCls} shadow-xs max-w-[94%]" style="top:${relCy}px" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
-                  <div class="inline-flex items-center gap-0.5 text-[10px] font-bold leading-tight max-w-full">
-                    <span class="truncate">${escHtml(duty.label)}</span>
-                    ${switchIcon}
-                  </div>
-                  <div class="text-[9.5px] font-semibold tabular-nums leading-tight opacity-85 whitespace-nowrap">${gRange}</div>
+              } else if (gh >= 32) {
+                innerHtml = `<div class="duty-gap-trigger flex flex-col items-center justify-center px-1.5 py-0.5 max-w-[94%]" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <span class="text-[11px] font-bold leading-tight inline-flex items-center gap-0.5 max-w-full">
+                    <span class="truncate">${escHtml(cardTitle)}</span>${swapHint}
+                  </span>
+                  <span class="text-[10px] opacity-85 leading-tight tabular-nums whitespace-nowrap">${gRange} (${gDur})</span>
                 </div>`;
-              } else if (gh >= 16) {
-                gapPillsHtml += `<div class="ic-lock-pill absolute left-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full ${pillCls} text-[9.5px] font-bold tabular-nums shadow-xs max-w-[94%]" style="top:${relCy}px" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
-                  <span class="truncate">${gRange}</span>
+              } else if (gh >= 14) {
+                innerHtml = `<div class="duty-gap-trigger inline-flex items-center gap-0.5 px-1.5 py-0 max-w-[94%]" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <span class="text-[10px] font-bold leading-none tabular-nums truncate">${escHtml(cardTitle)} ${gRange}</span>
                 </div>`;
               }
+              gapCardsHtml += `<div class="duty-gap-card ${gapCardCls} px-1" style="top:${gTop}px;height:${gh}px">${innerHtml}</div>`;
             }
 
-            html += `<div data-ic-band="${person.id}" class="${bandCls} absolute left-1 right-1 rounded-lg pointer-events-none z-[2]" style="top:${top + 1}px;height:${hPx - 2}px">
+            html += `<div data-ic-band="${person.id}" class="${bandCls} absolute left-1 right-1 rounded-lg pointer-events-none z-[2]" style="top:${top}px;height:${hPx}px">
               <div class="ic-resize-handle-y top" data-ic-resize="start" data-staff-id="${person.id}" title="${escHtml(edgeTipS)}"></div>
-              ${gapPillsHtml}
+              ${gapCardsHtml}
               <div class="ic-resize-handle-y bottom" data-ic-resize="end" data-staff-id="${person.id}" title="${escHtml(edgeTipE)}"></div>
             </div>`;
           }
@@ -3061,11 +3114,11 @@
           ? '調整 IC 當值時間（Other time: sales 已鎖定於此段）'
           : '標記返工／放工時間（可點底框文字自由切換 duty time / Other time: photog / Other time: sales）';
         const modeChipCls = isPhotogMode
-          ? 'bg-[#dbeafe] text-[#1d4ed8] border-[#93c5fd] hover:bg-[#bfdbfe]'
+          ? 'bg-[#eff6ff] text-[#1d4ed8] border-[#93c5fd] hover:bg-[#dbeafe]'
           : (isSalesMode
-            ? 'bg-[#d1fae5] text-[#047857] border-[#6ee7b7] hover:bg-[#a7f3d0]'
-            : 'bg-[#f1f5f9] text-[#475569] border-[#cbd5e1] hover:bg-[#e2e8f0]');
-        const modeChipTxt = isPhotogMode ? '⇄ photog' : (isSalesMode ? '⇄ sales' : '⇄ duty');
+            ? 'bg-[#ecfdf5] text-[#047857] border-[#6ee7b7] hover:bg-[#d1fae5]'
+            : 'bg-[#f8fafc] text-[#475569] border-[#cbd5e1] hover:bg-[#e2e8f0]');
+        const modeChipTxt = isPhotogMode ? 'Photog ⇄' : (isSalesMode ? 'Sales ⇄' : 'duty ⇄');
 
         let row = `<div class="flex border-b border-[var(--border)] hover:bg-[var(--background)]/35 transition-colors">`;
         // Left label cell
@@ -3088,7 +3141,7 @@
               <option value="out" ${modeVal === 'out' ? 'selected' : ''}>出外 1h15·休15m</option>
               <option value="none" ${modeVal === 'none' ? 'selected' : ''}>無Lunch·休30m</option>
             </select>
-            ${!isIC && duty.start && duty.end ? `<button type="button" data-cycle-duty-mode="${person.id}" class="duty-mode-switch-btn px-1.5 py-0.5 rounded-full text-[10px] font-bold border leading-none transition-colors shrink-0 ${modeChipCls}" title="點擊切換斜線底框模式：duty time / Other time: photog / Other time: sales">${modeChipTxt}</button>` : ''}
+            ${!isIC && duty.start && duty.end ? `<button type="button" data-cycle-duty-mode="${person.id}" class="duty-mode-switch-btn px-1.5 py-0.5 rounded-full text-[10px] font-semibold border leading-none transition-colors shrink-0 ${modeChipCls}" title="點擊切換斜線底框模式：duty time / Other time: photog / Other time: sales">${modeChipTxt}</button>` : ''}
           </div>
           <div class="flex items-center gap-1" title="${selTitle}">
             <select data-quick-ic-start="${person.id}" class="${selCls}">${buildTimeOpts(selStartVal, !isIC)}</select>
@@ -3106,52 +3159,50 @@
           row += `<div class="absolute top-0 bottom-0 border-l border-dashed border-[var(--border)]/35 pointer-events-none" style="left:${pct(h * 60 + 30)}%"></div>`;
         }
 
-        // Locked diagonal base band: IC/sales => emerald; photog => light-blue; duty => slate
+        // Locked per-gap diagonal pastel cards inside transparent duty wrapper
         if (duty.start && duty.end) {
           const sM = Math.max(startM, toMin(duty.start));
           const eM = Math.min(endM, toMin(duty.end));
           if (eM > sM) {
             const bandSpan = eM - sM;
             const bandCls = isSalesMode ? 'ic-base-band' : (isPhotogMode ? 'duty-photog-band' : 'duty-base-band');
-            const pillCls = isSalesMode
-              ? 'bg-white/95 border border-[#059669]/40 text-[#047857]'
-              : (isPhotogMode
-                ? 'bg-white/95 border border-[#3b82f6]/45 text-[#1d4ed8]'
-                : 'bg-white/95 border border-[#94a3b8]/60 text-[#475569]');
-            const edgeTipS = isIC ? '左右拖拉調整 IC 返工時間' : `左右拖拉調整 ${person.name} 返工時間（鎖定 ${duty.label}）`;
-            const edgeTipE = isIC ? '左右拖拉調整 IC 放工時間' : `左右拖拉調整 ${person.name} 放工時間（鎖定 ${duty.label}）`;
+            const gapCardCls = isSalesMode ? 'duty-gap-sales' : (isPhotogMode ? 'duty-gap-photog' : 'duty-gap-duty');
+            const cardTitle = isIC ? duty.label : (isPhotogMode ? 'Photog' : (isSalesMode ? 'Sales' : 'duty time'));
+            const edgeTipS = isIC ? '左右拖拉調整 IC 返工時間' : `左右拖拉調整 ${person.name} 返工時間（${duty.label}）`;
+            const edgeTipE = isIC ? '左右拖拉調整 IC 放工時間' : `左右拖拉調整 ${person.name} 放工時間（${duty.label}）`;
             const moveTip = isIC
-              ? `已鎖定 ${duty.label}（不可刪除）· 左右拖拉可整體移動 IC 更期`
-              : `已鎖定 ${duty.label}（不可刪除）· 點擊文字直接切換 duty time / Other time: photog / Other time: sales；左右拖拉可整體移動`;
+              ? `${duty.label}（鎖定底更）· 左右拖拉可整體移動 IC 更期`
+              : `${duty.label}（鎖定底更）· 點擊文字直接切換 Photog / Sales / duty time；左右拖拉可整體移動`;
             const gaps = computeUncoveredGaps(person, sM, eM);
             const cycleAttr = !isIC ? `data-cycle-duty-mode="${person.id}"` : '';
-            const switchIcon = !isIC ? '<span class="shrink-0 opacity-70 text-[10px]">⇄</span>' : '';
+            const swapHint = !isIC ? '<span class="duty-swap-hint text-[10px] opacity-40 shrink-0 transition-opacity">⇄</span>' : '';
 
-            let gapPillsHtml = '';
+            let gapCardsHtml = '';
             for (const [gs, ge] of gaps) {
               const gDurM = ge - gs;
-              const relLeftPct = (((gs + ge) / 2 - sM) / bandSpan) * 100;
+              const relLeftPct = ((gs - sM) / bandSpan) * 100;
+              const relWidthPct = (gDurM / bandSpan) * 100;
               const gRange = `${fromMin(gs)}–${fromMin(ge)}`;
               const gDur = fmtDuration(gDurM, true);
+              let innerHtml = '';
               if (gDurM >= 75) {
-                gapPillsHtml += `<div class="ic-lock-pill absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center px-2 py-0.5 rounded-lg ${pillCls} shadow-xs whitespace-nowrap" style="left:${relLeftPct}%" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
-                  <div class="inline-flex items-center gap-1 text-[10.5px] font-bold leading-tight">
-                    <span>🔒</span>
-                    <span>${escHtml(duty.label)}</span>
-                    ${switchIcon}
-                  </div>
-                  <div class="text-[9.5px] font-semibold tabular-nums leading-tight opacity-90">${gRange} (${gDur})</div>
+                innerHtml = `<div class="duty-gap-trigger flex flex-col items-center justify-center px-1.5 py-0.5 max-w-[96%]" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <span class="text-[11px] font-bold leading-tight inline-flex items-center gap-0.5 max-w-full">
+                    <span class="truncate">${escHtml(cardTitle)}</span>${swapHint}
+                  </span>
+                  <span class="text-[10px] opacity-85 leading-tight tabular-nums whitespace-nowrap">${gRange} (${gDur})</span>
                 </div>`;
               } else if (gDurM >= 30) {
-                gapPillsHtml += `<div class="ic-lock-pill absolute top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full ${pillCls} text-[10px] font-bold tabular-nums shadow-xs whitespace-nowrap" style="left:${relLeftPct}%" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
-                  <span>${gRange}</span>${switchIcon}
+                innerHtml = `<div class="duty-gap-trigger inline-flex items-center gap-0.5 px-1 py-0.5 max-w-[96%]" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <span class="text-[10px] font-bold tabular-nums truncate">${gRange}</span>${swapHint}
                 </div>`;
               }
+              gapCardsHtml += `<div class="duty-gap-card-x ${gapCardCls} px-1" style="left:calc(${relLeftPct}% + 1px);width:calc(${relWidthPct}% - 2px)">${innerHtml}</div>`;
             }
 
             row += `<div data-ic-band="${person.id}" class="${bandCls} absolute top-1.5 bottom-1.5 rounded-lg pointer-events-none z-[2]" style="left:${pct(sM)}%;width:${pct(eM) - pct(sM)}%">
               <div class="ic-resize-handle-x left" data-ic-resize="start" data-staff-id="${person.id}" title="${escHtml(edgeTipS)}"></div>
-              ${gapPillsHtml}
+              ${gapCardsHtml}
               <div class="ic-resize-handle-x right" data-ic-resize="end" data-staff-id="${person.id}" title="${escHtml(edgeTipE)}"></div>
             </div>`;
           }
@@ -3910,65 +3961,89 @@
       return H_BAR;
     }
 
-    // Exact matching diagonal-stripe Sales green band for IC / Colleague "Other time: sales" (matches Tab 1 1:1!)
-    function drawIcSalesStripeBand(ctx, bx, by, bw, bh, r = 10) {
+    // Refined whisper-soft diagonal-stripe Sales green card (matches Tab 1 1:1!)
+    function drawIcSalesStripeBand(ctx, bx, by, bw, bh, r = 9) {
       ctx.save();
       drawRoundRect(ctx, bx, by, bw, bh, r);
       ctx.clip();
-      fillDiagonalStripes(ctx, bx, by, bw, bh, '#ecfdf5', '#d1fae5', 14);
+      fillDiagonalStripes(ctx, bx, by, bw, bh, '#f2fdf8', '#dff7ec', 12);
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(bx, by, Math.min(5, bw * 0.12), bh);
       ctx.restore();
 
       ctx.save();
       drawRoundRect(ctx, bx, by, bw, bh, r);
-      ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Soft light-blue diagonal dashed band for Colleague "Other time: photog" (matches Tab 1 1:1!)
-    function drawPhotogDutyStripeBand(ctx, bx, by, bw, bh, r = 10) {
+    // Refined whisper-soft light-blue diagonal dashed card for Colleague Photog base (matches Tab 1 1:1!)
+    function drawPhotogDutyStripeBand(ctx, bx, by, bw, bh, r = 9) {
       ctx.save();
       drawRoundRect(ctx, bx, by, bw, bh, r);
       ctx.clip();
-      fillDiagonalStripes(ctx, bx, by, bw, bh, '#eff6ff', '#dbeafe', 14);
+      fillDiagonalStripes(ctx, bx, by, bw, bh, '#f2f8ff', '#e1eefe', 12);
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillRect(bx, by, Math.min(5, bw * 0.12), bh);
       ctx.restore();
 
       ctx.save();
       drawRoundRect(ctx, bx, by, bw, bh, r);
-      ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Matching neutral slate diagonal-stripe band for colleague locked "duty time" (matches Tab 1 1:1!)
-    function drawDutyTimeStripeBand(ctx, bx, by, bw, bh, r = 10) {
+    // Refined neutral slate diagonal dashed card for colleague "duty time" (matches Tab 1 1:1!)
+    function drawDutyTimeStripeBand(ctx, bx, by, bw, bh, r = 9) {
       ctx.save();
       drawRoundRect(ctx, bx, by, bw, bh, r);
       ctx.clip();
-      fillDiagonalStripes(ctx, bx, by, bw, bh, '#f8fafc', '#e2e8f0', 14);
+      fillDiagonalStripes(ctx, bx, by, bw, bh, '#f8fafc', '#edf2f7', 12);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(bx, by, Math.min(5, bw * 0.12), bh);
       ctx.restore();
 
       ctx.save();
       drawRoundRect(ctx, bx, by, bw, bh, r);
-      ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
     }
 
     function getDutyPdfPalette(duty) {
       if (duty.isIC || duty.mode === 'sales') {
-        return { draw: drawIcSalesStripeBand, border: '#6ee7b7', text: '#065f46', subText: '#047857' };
+        return {
+          draw: drawIcSalesStripeBand,
+          border: '#6ee7b7',
+          text: '#065f46',
+          subText: '#047857',
+          cardStyle: { text: '#065f46', subText: '#047857' }
+        };
       }
       if (duty.mode === 'photog') {
-        return { draw: drawPhotogDutyStripeBand, border: '#93c5fd', text: '#1e40af', subText: '#1d4ed8' };
+        return {
+          draw: drawPhotogDutyStripeBand,
+          border: '#93c5fd',
+          text: '#1e3a8a',
+          subText: '#1d4ed8',
+          cardStyle: { text: '#1e3a8a', subText: '#1d4ed8' }
+        };
       }
-      return { draw: drawDutyTimeStripeBand, border: '#cbd5e1', text: '#475569', subText: '#64748b' };
+      return {
+        draw: drawDutyTimeStripeBand,
+        border: '#cbd5e1',
+        text: '#475569',
+        subText: '#64748b',
+        cardStyle: { text: '#475569', subText: '#64748b' }
+      };
     }
 
     // Unified refined soft-pastel shift card with crisp left accent bar (ALL 5 shift types!)
@@ -4362,86 +4437,35 @@
         const st = getStaffStats(person);
         const isIC = person.group === 'ic';
 
-        // Locked Diagonal-Striped Base Band: IC/sales => emerald; photog => light-blue; duty => slate
+        // Per-gap clean rounded diagonal pastel cards (zero peeking corners, zero white sticker pills!)
         const duty = getDutyRange(person);
         if (duty.start && duty.end) {
-          const sM = Math.max(effStartM, toMin(duty.start));
-          const eM = Math.min(effEndM, toMin(duty.end));
-          if (eM > sM) {
+          const gaps = computeUncoveredGaps(person, effStartM, effEndM);
+          if (gaps.length > 0) {
+            const pal = getDutyPdfPalette(duty);
+            const cardTitle = isIC
+              ? duty.label
+              : (duty.mode === 'photog' ? 'Photog' : (duty.mode === 'sales' ? 'Sales' : 'duty time'));
             const bx = colX + 7;
             const bw = colW - 14;
-            const by = yOf(sM) + 2;
-            const bh = yOf(eM) - yOf(sM) - 4;
-            const pal = getDutyPdfPalette(duty);
-            pal.draw(ctx, bx, by, bw, bh, 10);
-
-            const gaps = computeUncoveredGaps(person, effStartM, effEndM);
-            const tagTxt = duty.label;
-            const maxBadgeW = bw - 12;
 
             gaps.forEach(([gs, ge]) => {
-              const gh = yOf(ge) - yOf(gs);
-              const cy = (yOf(gs) + yOf(ge)) / 2;
-              const gFullTxt = `${fromMin(gs)}–${fromMin(ge)} (${fmtDuration(ge - gs, true)})`;
-              const gShortTxt = `${fromMin(gs)}–${fromMin(ge)}`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-
-              if (gh >= 64) {
-                const sz1 = pickProFontSize(ctx, tagTxt, '700', 16, 12, maxBadgeW - 22, FONT);
-                ctx.font = `700 ${sz1}px ${FONT}`;
-                const w1 = ctx.measureText(tagTxt).width;
-                const sz2 = pickProFontSize(ctx, gFullTxt, '600', 14.5, 11.5, maxBadgeW - 22, FONT);
-                ctx.font = `600 ${sz2}px ${FONT}`;
-                const w2 = ctx.measureText(gFullTxt).width;
-                const pillW = Math.min(maxBadgeW, Math.max(w1, w2) + 26);
-                const pillH = 50;
-                drawRoundRect(ctx, bx + (bw - pillW) / 2, cy - pillH / 2, pillW, pillH, 11);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-                ctx.fill();
-                ctx.strokeStyle = pal.border;
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
-
-                ctx.fillStyle = pal.text;
-                drawProTextFit(ctx, tagTxt, bx + bw / 2, cy - 10.5, pillW - 16, '700', 16, 12, FONT);
-                ctx.fillStyle = pal.subText;
-                drawProTextFit(ctx, gFullTxt, bx + bw / 2, cy + 11.5, pillW - 16, '600', 14.5, 11.5, FONT);
-              } else if (gh >= 36) {
-                const sz1 = pickProFontSize(ctx, tagTxt, '700', 13, 10.5, maxBadgeW - 16, FONT);
-                ctx.font = `700 ${sz1}px ${FONT}`;
-                const w1 = ctx.measureText(tagTxt).width;
-                const sz2 = pickProFontSize(ctx, gShortTxt, '600', 12, 10, maxBadgeW - 16, FONT);
-                ctx.font = `600 ${sz2}px ${FONT}`;
-                const w2 = ctx.measureText(gShortTxt).width;
-                const pillW = Math.min(maxBadgeW, Math.max(w1, w2) + 20);
-                const pillH = 34;
-                drawRoundRect(ctx, bx + (bw - pillW) / 2, cy - pillH / 2, pillW, pillH, 9);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-                ctx.fill();
-                ctx.strokeStyle = pal.border;
-                ctx.lineWidth = 1.4;
-                ctx.stroke();
-
-                ctx.fillStyle = pal.text;
-                drawProTextFit(ctx, tagTxt, bx + bw / 2, cy - 7, pillW - 12, '700', 13, 10.5, FONT);
-                ctx.fillStyle = pal.subText;
-                drawProTextFit(ctx, gShortTxt, bx + bw / 2, cy + 8, pillW - 12, '600', 12, 10, FONT);
-              } else if (gh >= 20) {
-                const sz = pickProFontSize(ctx, gShortTxt, '700', 12, 9.5, maxBadgeW - 14, FONT);
-                ctx.font = `700 ${sz}px ${FONT}`;
-                const pillW = Math.min(maxBadgeW, ctx.measureText(gShortTxt).width + 18);
-                const pillH = 20;
-                drawRoundRect(ctx, bx + (bw - pillW) / 2, cy - pillH / 2, pillW, pillH, 999);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-                ctx.fill();
-                ctx.strokeStyle = pal.border;
-                ctx.lineWidth = 1.2;
-                ctx.stroke();
-
-                ctx.fillStyle = pal.subText;
-                drawProTextFit(ctx, gShortTxt, bx + bw / 2, cy + 0.5, pillW - 10, '700', 12, 9.5, FONT);
-              }
+              const by = yOf(gs) + 2;
+              const bh = Math.max(24, yOf(ge) - yOf(gs) - 4);
+              pal.draw(ctx, bx, by, bw, bh, 9);
+              drawVerticalBlockLabels(
+                ctx,
+                { start: fromMin(gs), end: fromMin(ge) },
+                cardTitle,
+                fmtDuration(ge - gs, true),
+                pal.cardStyle,
+                bx,
+                by,
+                bw,
+                bh,
+                colW,
+                FONT
+              );
             });
             ctx.textAlign = 'left';
           }
@@ -4810,67 +4834,44 @@
           drawProTextFit(ctx, `${st.spanStart}–${st.spanEnd}`, PAD + 144, ry + rowH - 18.5, 146, '600', 16.5, 13, FONT);
         }
 
-        // Locked Diagonal-Striped Base Band: IC/sales => emerald; photog => light-blue; duty => slate
+        // Per-gap clean rounded diagonal pastel cards (zero peeking corners, zero white sticker pills!)
         const duty = getDutyRange(person);
         if (duty.start && duty.end) {
-          const sM = Math.max(effStartM, toMin(duty.start));
-          const eM = Math.min(effEndM, toMin(duty.end));
-          if (eM > sM) {
-            const bx = xOf(sM) + 2;
-            const bw = xOf(eM) - xOf(sM) - 4;
+          const gaps = computeUncoveredGaps(person, effStartM, effEndM);
+          if (gaps.length > 0) {
             const pal = getDutyPdfPalette(duty);
-            pal.draw(ctx, bx, ry + 10, bw, rowH - 20, 9);
-
-            const gaps = computeUncoveredGaps(person, effStartM, effEndM);
-            const tagTxt = duty.label;
-            const gcy = ry + rowH / 2;
+            const cardTitle = isIC
+              ? duty.label
+              : (duty.mode === 'photog' ? 'Photog' : (duty.mode === 'sales' ? 'Sales' : 'duty time'));
+            const by = ry + 9;
+            const bh = rowH - 18;
 
             gaps.forEach(([gs, ge]) => {
-              const gx = xOf(gs) + 4;
-              const gw = xOf(ge) - xOf(gs) - 8;
-              const gcx = gx + gw / 2;
-              const gFullTxt = `${fromMin(gs)}–${fromMin(ge)} (${fmtDuration(ge - gs, true)})`;
-              const gShortTxt = `${fromMin(gs)}–${fromMin(ge)}`;
+              const gx = xOf(gs) + 2.5;
+              const gw = Math.max(16, xOf(ge) - xOf(gs) - 5);
+              pal.draw(ctx, gx, by, gw, bh, 9);
+
+              const leftPad = 6;
+              const cxMid = gx + leftPad + (gw - leftPad) / 2;
+              const maxTxtW = gw - leftPad - 10;
+              const durTxt = fmtDuration(ge - gs, true);
+              const rangeTxt = `${fromMin(gs)}–${fromMin(ge)}`;
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
 
-              if (gw >= 135) {
-                const maxW = gw - 10;
-                const sz1 = pickProFontSize(ctx, tagTxt, '700', 15.5, 11.5, maxW - 20, FONT);
-                ctx.font = `700 ${sz1}px ${FONT}`;
-                const w1 = ctx.measureText(tagTxt).width;
-                const sz2 = pickProFontSize(ctx, gFullTxt, '600', 14, 11, maxW - 20, FONT);
-                ctx.font = `600 ${sz2}px ${FONT}`;
-                const w2 = ctx.measureText(gFullTxt).width;
-                const pillW = Math.min(maxW, Math.max(w1, w2) + 26);
-                const pillH = 46;
-                drawRoundRect(ctx, gcx - pillW / 2, gcy - pillH / 2, pillW, pillH, 10);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-                ctx.fill();
-                ctx.strokeStyle = pal.border;
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
+              if (gw >= 165) {
                 ctx.fillStyle = pal.text;
-                drawProTextFit(ctx, tagTxt, gcx, gcy - 9.5, pillW - 16, '700', 15.5, 11.5, FONT);
+                drawProTextFit(ctx, `${cardTitle} (${durTxt})`, cxMid, by + bh * 0.35, maxTxtW, '700', 19.5, 13, FONT);
                 ctx.fillStyle = pal.subText;
-                drawProTextFit(ctx, gFullTxt, gcx, gcy + 10.5, pillW - 16, '600', 14, 11, FONT);
-              } else if (gw >= 72) {
-                const maxW = gw - 6;
-                const pillW = maxW;
-                const pillH = 34;
-                drawRoundRect(ctx, gcx - pillW / 2, gcy - pillH / 2, pillW, pillH, 8);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-                ctx.fill();
-                ctx.strokeStyle = pal.border;
-                ctx.lineWidth = 1.3;
-                ctx.stroke();
-
-                const shortRole = duty.mode === 'photog' ? 'Photog' : (duty.mode === 'sales' ? 'Sales' : 'duty');
+                drawProTextFit(ctx, rangeTxt, cxMid, by + bh * 0.72, maxTxtW, '600', 17, 12.5, FONT);
+              } else if (gw >= 95) {
                 ctx.fillStyle = pal.text;
-                drawProTextFit(ctx, shortRole, gcx, gcy - 7, pillW - 10, '700', 13, 10, FONT);
+                drawProTextFit(ctx, cardTitle, cxMid, by + bh * 0.35, maxTxtW, '700', 17, 11.5, FONT);
                 ctx.fillStyle = pal.subText;
-                drawProTextFit(ctx, gShortTxt, gcx, gcy + 8, pillW - 10, '600', 11.5, 9.5, FONT);
+                drawProTextFit(ctx, rangeTxt, cxMid, by + bh * 0.72, maxTxtW, '600', 14.5, 10.5, FONT);
+              } else if (gw >= 54) {
+                ctx.fillStyle = pal.text;
+                drawProTextFit(ctx, cardTitle, cxMid, by + bh * 0.5, maxTxtW, '700', 13, 9.5, FONT);
               }
             });
             ctx.textAlign = 'left';
