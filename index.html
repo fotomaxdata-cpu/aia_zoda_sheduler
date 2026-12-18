@@ -115,6 +115,71 @@
       background: #d1fae5 !important;
     }
 
+    .duty-base-band {
+      background: repeating-linear-gradient(
+        -45deg,
+        #e2e8f0,
+        #e2e8f0 9px,
+        #f8fafc 9px,
+        #f8fafc 18px
+      );
+      border: 1.5px dashed #94a3b8;
+      transition: box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .duty-base-band.is-ic-adjusting {
+      transition: none !important;
+      border: 2px solid #475569 !important;
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.25);
+      z-index: 8 !important;
+    }
+    .duty-base-band .ic-resize-handle-y::after,
+    .duty-base-band .ic-resize-handle-x::after {
+      background: #64748b;
+    }
+    .duty-base-band .ic-lock-pill:hover {
+      background: #f1f5f9 !important;
+      box-shadow: 0 2px 8px rgba(71, 85, 105, 0.2);
+    }
+    .duty-base-band.is-ic-adjusting .ic-lock-pill {
+      cursor: grabbing !important;
+      background: #e2e8f0 !important;
+    }
+
+    .duty-photog-band {
+      background: repeating-linear-gradient(
+        -45deg,
+        #dbeafe,
+        #dbeafe 9px,
+        #eff6ff 9px,
+        #eff6ff 18px
+      );
+      border: 1.5px dashed #3b82f6;
+      transition: box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .duty-photog-band.is-ic-adjusting {
+      transition: none !important;
+      border: 2px solid #2563eb !important;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+      z-index: 8 !important;
+    }
+    .duty-photog-band .ic-resize-handle-y::after,
+    .duty-photog-band .ic-resize-handle-x::after {
+      background: #2563eb;
+    }
+    .duty-photog-band .ic-lock-pill:hover {
+      background: #eff6ff !important;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+    }
+    .duty-photog-band.is-ic-adjusting .ic-lock-pill {
+      cursor: grabbing !important;
+      background: #dbeafe !important;
+    }
+
+    .duty-mode-switch-btn {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
     .timeline-block {
       transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease, filter 0.12s ease;
       cursor: grab;
@@ -706,15 +771,38 @@
             </select>
           </div>
         </div>
+        <div id="modal-staff-duty-fields" class="space-y-2 pt-2 border-t border-[var(--border)]">
+          <div class="flex items-center justify-between">
+            <span id="modal-staff-duty-label" class="text-xs font-medium text-[var(--muted-foreground)]">返工 / 放工時間（鎖定斜線底框，可直接點文字切換 Photog/Sales 或喺上面加格仔）</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="modal-staff-icstart" class="block text-xs text-[var(--muted-foreground)] mb-1">返工時間</label>
+              <select id="modal-staff-icstart" class="w-full bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm tabular-nums"></select>
+            </div>
+            <div>
+              <label for="modal-staff-icend" class="block text-xs text-[var(--muted-foreground)] mb-1">放工時間</label>
+              <select id="modal-staff-icend" class="w-full bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm tabular-nums"></select>
+            </div>
+          </div>
+          <div id="modal-staff-dutymode-wrap">
+            <label for="modal-staff-dutymode" class="block text-xs text-[var(--muted-foreground)] mb-1">斜線底框模式（亦可直接點擊時間表上嘅文字即時切換）</label>
+            <select id="modal-staff-dutymode" class="w-full bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm">
+              <option value="duty">duty time（灰斜線・純標記返工放工）</option>
+              <option value="photog">Other time: photog（淡藍斜線・未填時段自動計 Photog）</option>
+              <option value="sales">Other time: sales（淺綠斜線・未填時段自動計 Sales）</option>
+            </select>
+          </div>
+        </div>
         <div id="modal-staff-initshift" class="space-y-2 pt-2 border-t border-[var(--border)]">
           <div class="flex items-center justify-between">
-            <label for="modal-staff-basetype" class="text-xs text-[var(--muted-foreground)]">預設底更（可選，會自動切入 Lunch 同 Break）</label>
+            <label for="modal-staff-basetype" class="text-xs text-[var(--muted-foreground)]">預設底更（可選；揀「只出 duty time」可先出斜線底框再自己拉格仔）</label>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <select id="modal-staff-basetype" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs sm:text-sm">
+              <option value="none">只出 duty time</option>
               <option value="photog">Photog</option>
               <option value="sales">Sales</option>
-              <option value="none">暫不填底更</option>
             </select>
             <select id="modal-staff-basestart" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs sm:text-sm tabular-nums"></select>
             <select id="modal-staff-baseend" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs sm:text-sm tabular-nums"></select>
@@ -724,16 +812,6 @@
           <div>
             <label for="modal-staff-othernote" class="block text-xs text-[var(--muted-foreground)] mb-1">IC 其他時間備註（預設自動計入 Sales 人手）</label>
             <input id="modal-staff-othernote" type="text" placeholder="例如：sales" class="w-full bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="modal-staff-icstart" class="block text-xs text-[var(--muted-foreground)] mb-1">IC 當值開始</label>
-              <select id="modal-staff-icstart" class="w-full bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm tabular-nums"></select>
-            </div>
-            <div>
-              <label for="modal-staff-icend" class="block text-xs text-[var(--muted-foreground)] mb-1">IC 當值結束</label>
-              <select id="modal-staff-icend" class="w-full bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm tabular-nums"></select>
-            </div>
           </div>
         </div>
       </div>
@@ -969,6 +1047,8 @@
             lunchMode: 'bring',
             icStart: '',
             icEnd: '',
+            dutyStart: '11:00',
+            dutyEnd: '19:30',
             otherTimeNote: '',
             blocks: [
               { id: 'b4', start: '11:00', end: '14:15', type: 'photog', label: '' },
@@ -986,6 +1066,8 @@
             lunchMode: 'none',
             icStart: '',
             icEnd: '',
+            dutyStart: '11:00',
+            dutyEnd: '16:30',
             otherTimeNote: '',
             blocks: [
               { id: 'b10', start: '11:00', end: '14:15', type: 'photog', label: '' },
@@ -1000,6 +1082,8 @@
             lunchMode: 'bring',
             icStart: '',
             icEnd: '',
+            dutyStart: '12:00',
+            dutyEnd: '21:00',
             otherTimeNote: '',
             blocks: [
               { id: 'b13', start: '12:00', end: '15:00', type: 'sales', label: '' },
@@ -1017,6 +1101,8 @@
             lunchMode: 'bring',
             icStart: '',
             icEnd: '',
+            dutyStart: '14:15',
+            dutyEnd: '23:00',
             otherTimeNote: '',
             blocks: [
               { id: 'b19', start: '14:15', end: '16:00', type: 'photog', label: '' },
@@ -1033,6 +1119,8 @@
             lunchMode: 'out',
             icStart: '',
             icEnd: '',
+            dutyStart: '14:00',
+            dutyEnd: '22:30',
             otherTimeNote: '',
             blocks: [
               { id: 'b24', start: '14:00', end: '14:15', type: 'sales', label: '' },
@@ -1050,6 +1138,8 @@
             lunchMode: 'none',
             icStart: '',
             icEnd: '',
+            dutyStart: '17:00',
+            dutyEnd: '22:30',
             otherTimeNote: '',
             blocks: [
               { id: 'b30', start: '17:00', end: '18:30', type: 'sales', label: '' },
@@ -1192,11 +1282,12 @@
 
       // Determine working span to choose sensible default placement when generating new Lunch/Break
       const sortedAll = sortBlocks(person.blocks);
-      let spanS = (person.group === 'ic' && person.icStart)
-        ? toMin(person.icStart)
+      const dutyInfo = getDutyRange(person);
+      let spanS = dutyInfo.start
+        ? toMin(dutyInfo.start)
         : (sortedAll.length ? toMin(sortedAll[0].start) : Math.max(minBound + 30, 10 * 60 + 30));
-      let spanE = (person.group === 'ic' && person.icEnd)
-        ? toMin(person.icEnd)
+      let spanE = dutyInfo.end
+        ? toMin(dutyInfo.end)
         : (sortedAll.length ? toMin(sortedAll[sortedAll.length - 1].end) : Math.min(maxBound, 19 * 60 + 30));
       if (spanE - spanS < 180) {
         spanS = Math.max(minBound, Math.min(spanS, maxBound - 360));
@@ -1383,6 +1474,95 @@
       if (r) r.disabled = redoStack.length === 0;
     }
 
+    function getDutyRange(person) {
+      if (!person) return { start: '', end: '', isIC: false, mode: 'duty', label: 'duty time' };
+      const isIC = person.group === 'ic';
+      if (isIC) {
+        const icNote = (person.otherTimeNote || '').trim() || 'sales';
+        return {
+          start: person.icStart || '',
+          end: person.icEnd || '',
+          isIC: true,
+          mode: 'sales',
+          label: `Other time: ${icNote}`
+        };
+      }
+      const mode = (person.dutyMode === 'photog' || person.dutyMode === 'sales') ? person.dutyMode : 'duty';
+      const label = mode === 'photog'
+        ? 'Other time: photog'
+        : (mode === 'sales' ? 'Other time: sales' : 'duty time');
+      return {
+        start: person.dutyStart || '',
+        end: person.dutyEnd || '',
+        isIC: false,
+        mode,
+        label
+      };
+    }
+
+    function setDutyRange(person, startStr, endStr) {
+      if (!person) return;
+      if (person.group === 'ic') {
+        person.icStart = startStr;
+        person.icEnd = endStr;
+      } else {
+        person.dutyStart = startStr;
+        person.dutyEnd = endStr;
+      }
+    }
+
+    function cycleStaffDutyMode(person) {
+      if (!person || person.group === 'ic') return 'sales';
+      const cur = (person.dutyMode === 'photog' || person.dutyMode === 'sales') ? person.dutyMode : 'duty';
+      const next = cur === 'duty' ? 'photog' : (cur === 'photog' ? 'sales' : 'duty');
+      person.dutyMode = next;
+      return next;
+    }
+
+    function computeUncoveredGaps(person, minClamp = 0, maxClamp = 24 * 60) {
+      const duty = getDutyRange(person);
+      if (!duty.start || !duty.end) return [];
+      const sM = Math.max(minClamp, toMin(duty.start));
+      const eM = Math.min(maxClamp, toMin(duty.end));
+      if (eM <= sM) return [];
+      const sorted = sortBlocks(person.blocks || []);
+      const gaps = [];
+      let cursor = sM;
+      for (const b of sorted) {
+        const bs = Math.max(sM, toMin(b.start));
+        const be = Math.min(eM, toMin(b.end));
+        if (bs > cursor) gaps.push([cursor, bs]);
+        cursor = Math.max(cursor, be);
+      }
+      if (cursor < eM) gaps.push([cursor, eM]);
+      return gaps;
+    }
+
+    function ensureDutyFields(staffList) {
+      if (!Array.isArray(staffList)) return;
+      for (const s of staffList) {
+        if (s.group === 'ic') continue;
+        if (s.dutyMode !== 'photog' && s.dutyMode !== 'sales' && s.dutyMode !== 'duty') {
+          s.dutyMode = 'duty';
+        }
+        if (typeof s.dutyStart !== 'string' || typeof s.dutyEnd !== 'string') {
+          const blks = Array.isArray(s.blocks) ? s.blocks : [];
+          if (blks.length > 0) {
+            let minS = Infinity, maxE = -Infinity;
+            for (const b of blks) {
+              if (b.start) minS = Math.min(minS, toMin(b.start));
+              if (b.end) maxE = Math.max(maxE, toMin(b.end));
+            }
+            s.dutyStart = isFinite(minS) ? fromMin(minS) : '';
+            s.dutyEnd = isFinite(maxE) ? fromMin(maxE) : '';
+          } else {
+            s.dutyStart = '';
+            s.dutyEnd = '';
+          }
+        }
+      }
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1402,6 +1582,7 @@
                 }
               }
             }
+            ensureDutyFields(parsed.staff);
             return parsed;
           }
         }
@@ -1801,9 +1982,10 @@
       const staff = Array.isArray(snap.staff) ? snap.staff : [];
       let minM = Infinity, maxM = -Infinity;
       for (const s of staff) {
-        if (s.group === 'ic' && s.icStart && s.icEnd) {
-          minM = Math.min(minM, toMin(s.icStart));
-          maxM = Math.max(maxM, toMin(s.icEnd));
+        const dr = getDutyRange(s);
+        if (dr.start && dr.end) {
+          minM = Math.min(minM, toMin(dr.start));
+          maxM = Math.max(maxM, toMin(dr.end));
         }
         for (const b of (s.blocks || [])) {
           minM = Math.min(minM, toMin(b.start));
@@ -1929,6 +2111,7 @@
       next.pdfTheme = preservedTheme;
       next.orientation = preservedOrient;
       next.showCoverage = false;
+      ensureDutyFields(next.staff);
       if (overrideDate) next.date = overrideDate;
       pushHistory();
       state = next;
@@ -2126,17 +2309,31 @@
       }
       let spanStart = sorted.length ? sorted[0].start : '';
       let spanEnd = sorted.length ? sorted[sorted.length - 1].end : '';
+      const duty = getDutyRange(person);
       if (person.group === 'ic' && person.icStart && person.icEnd) {
         spanStart = person.icStart;
         spanEnd = person.icEnd;
         // Count uncovered IC duty time as Sales!
-        const icS = toMin(person.icStart);
-        const icE = toMin(person.icEnd);
-        for (let t = icS; t < icE; t += 15) {
-          const covered = sorted.some(b => toMin(b.start) <= t && toMin(b.end) > t);
-          if (!covered) icSales += Math.min(15, icE - t);
+        for (const [gs, ge] of computeUncoveredGaps(person)) {
+          icSales += Math.max(0, ge - gs);
         }
         sales += icSales;
+      } else if (person.group !== 'ic' && person.dutyStart && person.dutyEnd) {
+        const dS = toMin(person.dutyStart);
+        const dE = toMin(person.dutyEnd);
+        const bS = spanStart ? toMin(spanStart) : dS;
+        const bE = spanEnd ? toMin(spanEnd) : dE;
+        spanStart = fromMin(Math.min(dS, bS));
+        spanEnd = fromMin(Math.max(dE, bE));
+        // If colleague chose "Other time: photog" or "Other time: sales", count uncovered gaps automatically!
+        if (duty.mode === 'photog' || duty.mode === 'sales') {
+          let gapMins = 0;
+          for (const [gs, ge] of computeUncoveredGaps(person)) {
+            gapMins += Math.max(0, ge - gs);
+          }
+          if (duty.mode === 'photog') photog += gapMins;
+          else sales += gapMins;
+        }
       }
       const workMins = photog + sales + other;
       return { sorted, photog, sales, icSales, lunch, brk, other, workMins, spanStart, spanEnd, overlaps };
@@ -2146,12 +2343,13 @@
       const startM = state.startHour * 60;
       const endM = state.endHour * 60;
       const slots = [];
-      // Find operating span across all staff (including IC duty span)
+      // Find operating span across all staff (including IC & staff duty spans)
       let opStart = endM, opEnd = startM;
       for (const s of state.staff) {
-        if (s.group === 'ic' && s.icStart && s.icEnd) {
-          opStart = Math.min(opStart, toMin(s.icStart));
-          opEnd = Math.max(opEnd, toMin(s.icEnd));
+        const dr = getDutyRange(s);
+        if (dr.start && dr.end) {
+          opStart = Math.min(opStart, toMin(dr.start));
+          opEnd = Math.max(opEnd, toMin(dr.end));
         }
         for (const b of s.blocks) {
           opStart = Math.min(opStart, toMin(b.start));
@@ -2171,10 +2369,14 @@
               if (b.type === 'sales') s++;
             }
           }
-          // IC counts as Sales whenever within [icStart, icEnd] and not on Lunch/Break/Photog/Custom training block
-          if (!hasExplicit && person.group === 'ic' && person.icStart && person.icEnd) {
-            if (toMin(person.icStart) <= t && toMin(person.icEnd) > t) {
-              s++;
+          // Uncovered duty slots count as Photog or Sales when in "Other time: photog" / "Other time: sales" (incl. IC)
+          if (!hasExplicit) {
+            const dr = getDutyRange(person);
+            if (dr.start && dr.end && (dr.mode === 'sales' || dr.mode === 'photog')) {
+              if (toMin(dr.start) <= t && toMin(dr.end) > t) {
+                if (dr.mode === 'photog') p++;
+                else s++;
+              }
             }
           }
         }
@@ -2232,8 +2434,31 @@
       lines.push('');
       for (const person of others) {
         lines.push(`${person.name}:`);
-        const sorted = sortBlocks(person.blocks);
-        for (const b of sorted) {
+        let entries = sortBlocks(person.blocks).map(b => ({
+          start: b.start,
+          end: b.end,
+          type: b.type,
+          label: (b.label || '').trim()
+        }));
+        const dr = getDutyRange(person);
+        // For non-IC colleagues, expand uncovered "Other time: photog / sales" gaps into explicit chronological lines (NO "Other time:" text!)
+        if (dr.start && dr.end && (dr.mode === 'photog' || dr.mode === 'sales')) {
+          for (const [gs, ge] of computeUncoveredGaps(person)) {
+            entries.push({ start: fromMin(gs), end: fromMin(ge), type: dr.mode, label: '' });
+          }
+          entries.sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(a.end) - toMin(b.end));
+          const merged = [];
+          for (const item of entries) {
+            const prev = merged[merged.length - 1];
+            if (prev && prev.end === item.start && prev.type === item.type && !prev.label && !item.label) {
+              prev.end = item.end;
+            } else {
+              merged.push({ ...item });
+            }
+          }
+          entries = merged;
+        }
+        for (const b of entries) {
           const dur = fmtDuration(toMin(b.end) - toMin(b.start), false);
           const roleText = b.label ? b.label : (b.type === 'other' ? '自訂備註' : b.type);
           lines.push(`${b.start}-${b.end} ${roleText} (${dur})`);
@@ -2369,6 +2594,7 @@
         }
         delete s._explicitIcSpan;
       }
+      ensureDutyFields(staffList);
 
       state.title = title;
       state.date = date;
@@ -2540,8 +2766,8 @@
       const totalSlots = Math.max(4, Math.round(totalM / 15));
       const gridH = totalSlots * PX_PER_15M;
       const yOf = m => ((m - startM) / 15) * PX_PER_15M;
-      const buildTimeOpts = (selectedVal) => {
-        let opts = '';
+      const buildTimeOpts = (selectedVal, allowEmpty = false) => {
+        let opts = allowEmpty ? `<option value="" ${!selectedVal ? 'selected' : ''}>未設</option>` : '';
         for (let m = startM; m <= endM; m += 15) {
           const t = fromMin(m);
           opts += `<option value="${t}" ${t === selectedVal ? 'selected' : ''}>${t}</option>`;
@@ -2561,8 +2787,29 @@
         const isIC = person.group === 'ic';
         const hasOverlap = st.overlaps.length > 0;
         const modeVal = person.lunchMode || 'none';
-        const icStartVal = person.icStart || fromMin(Math.max(startM, 10 * 60 + 30));
-        const icEndVal = person.icEnd || fromMin(Math.min(endM, 23 * 60));
+        const duty = getDutyRange(person);
+        const selStartVal = isIC ? (duty.start || fromMin(Math.max(startM, 10 * 60 + 30))) : duty.start;
+        const selEndVal = isIC ? (duty.end || fromMin(Math.min(endM, 23 * 60))) : duty.end;
+        const isSalesMode = isIC || duty.mode === 'sales';
+        const isPhotogMode = !isIC && duty.mode === 'photog';
+        const selCls = isSalesMode
+          ? 'text-[10px] font-bold tabular-nums rounded px-0.5 py-0.5 bg-[#ecfdf5] text-[#047857] border border-[#059669]/35 cursor-pointer focus:outline-none'
+          : (isPhotogMode
+            ? 'text-[10px] font-bold tabular-nums rounded px-0.5 py-0.5 bg-[#eff6ff] text-[#1d4ed8] border border-[#3b82f6]/40 cursor-pointer focus:outline-none'
+            : 'text-[10px] font-semibold tabular-nums rounded px-0.5 py-0.5 bg-[#f1f5f9] text-[#334155] border border-[#94a3b8]/45 cursor-pointer focus:outline-none');
+        const dashCls = isSalesMode
+          ? 'text-[10px] text-[#047857] font-bold'
+          : (isPhotogMode ? 'text-[10px] text-[#1d4ed8] font-bold' : 'text-[10px] text-[#64748b] font-bold');
+        const selTitle = isIC
+          ? '調整 IC 當值時間（Other time: sales 已鎖定於此段，亦可直接拉下面綠色上下邊）'
+          : '標記返工／放工時間（可點底框文字自由切換 duty time / Other time: photog / Other time: sales）';
+        const modeChipCls = isPhotogMode
+          ? 'bg-[#dbeafe] text-[#1d4ed8] border-[#93c5fd] hover:bg-[#bfdbfe]'
+          : (isSalesMode
+            ? 'bg-[#d1fae5] text-[#047857] border-[#6ee7b7] hover:bg-[#a7f3d0]'
+            : 'bg-[#f1f5f9] text-[#475569] border-[#cbd5e1] hover:bg-[#e2e8f0]');
+        const modeChipTxt = isPhotogMode ? '⇄ Other: photog' : (isSalesMode ? '⇄ Other: sales' : '⇄ duty time');
+
         html += `<div class="flex-1 min-w-[126px] px-1.5 py-2 border-r border-[var(--border,#e2e8f0)] ${isIC ? 'bg-[#4f46e5]/10' : ''}">
           <div class="flex items-center justify-center gap-1 cursor-pointer group" data-edit-staff="${person.id}" title="點擊編輯 ${escHtml(person.name)} 資料">
             ${isIC ? '<span class="px-1.5 py-0.2 rounded text-[11px] font-bold bg-[#4f46e5] text-white shrink-0">IC</span>' : ''}
@@ -2582,14 +2829,14 @@
               <option value="none" ${modeVal === 'none' ? 'selected' : ''}>無Lunch·休30m</option>
             </select>
           </div>
-          ${isIC
-            ? `<div class="flex items-center justify-center gap-0.5 mt-1" title="調整 IC 當值時間（Other time: sales 已鎖定於此段，亦可直接拉下面綠色上下邊）">
-                <select data-quick-ic-start="${person.id}" aria-label="${escHtml(person.name)} IC 開始時間" class="text-[10px] font-bold tabular-nums rounded px-0.5 py-0.5 bg-[#ecfdf5] text-[#047857] border border-[#059669]/35 cursor-pointer focus:outline-none">${buildTimeOpts(icStartVal)}</select>
-                <span class="text-[10px] text-[#047857] font-bold">–</span>
-                <select data-quick-ic-end="${person.id}" aria-label="${escHtml(person.name)} IC 結束時間" class="text-[10px] font-bold tabular-nums rounded px-0.5 py-0.5 bg-[#ecfdf5] text-[#047857] border border-[#059669]/35 cursor-pointer focus:outline-none">${buildTimeOpts(icEndVal)}</select>
-              </div>`
-            : `<div class="text-center text-[11px] text-[var(--muted-foreground,#64748b)] tabular-nums mt-0.5">${st.spanStart ? `${st.spanStart}–${st.spanEnd}` : '未編更'}</div>`
-          }
+          <div class="flex items-center justify-center gap-0.5 mt-1" title="${selTitle}">
+            <select data-quick-ic-start="${person.id}" aria-label="${escHtml(person.name)} 返工時間" class="${selCls}">${buildTimeOpts(selStartVal, !isIC)}</select>
+            <span class="${dashCls}">–</span>
+            <select data-quick-ic-end="${person.id}" aria-label="${escHtml(person.name)} 放工時間" class="${selCls}">${buildTimeOpts(selEndVal, !isIC)}</select>
+          </div>
+          ${!isIC && duty.start && duty.end ? `<div class="flex items-center justify-center mt-1">
+            <button type="button" data-cycle-duty-mode="${person.id}" class="duty-mode-switch-btn px-1.5 py-0 rounded-full text-[10px] font-bold border leading-4 transition-colors ${modeChipCls}" title="點擊直接切換斜線底框模式：duty time → Other time: photog（淡藍）→ Other time: sales（淺綠）">${modeChipTxt}</button>
+          </div>` : ''}
         </div>`;
       }
 
@@ -2637,22 +2884,66 @@
           html += `<div class="absolute left-0 right-0 border-t border-dashed border-[var(--border,#e2e8f0)]/55 pointer-events-none" style="top:${yOf(h * 60 + 30)}px"></div>`;
         }
 
-        // IC locked base duty band (automatically counts as Sales; edges & lock pill adjust icStart/icEnd without ever deleting)
-        if (isIC && person.icStart && person.icEnd) {
-          const icNote = (person.otherTimeNote || '').trim() || 'sales';
-          const sM = Math.max(startM, toMin(person.icStart));
-          const eM = Math.min(endM, toMin(person.icEnd));
+        // Locked diagonal base band: IC/sales => emerald; photog => light-blue; duty => slate
+        const duty = getDutyRange(person);
+        if (duty.start && duty.end) {
+          const sM = Math.max(startM, toMin(duty.start));
+          const eM = Math.min(endM, toMin(duty.end));
           if (eM > sM) {
             const top = yOf(sM);
             const hPx = yOf(eM) - top;
-            html += `<div data-ic-band="${person.id}" class="ic-base-band absolute left-1 right-1 rounded-lg px-1.5 py-2 flex flex-col justify-between pointer-events-none z-[2]" style="top:${top + 1}px;height:${hPx - 2}px">
-              <div class="ic-resize-handle-y top" data-ic-resize="start" data-staff-id="${person.id}" title="上下拖拉調整 IC 返工時間（鎖定 Other time: ${escHtml(icNote)}）"></div>
-              <div class="ic-lock-pill inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded-md bg-white/90 border border-[#059669]/40 text-[11px] font-bold text-[#047857] shadow-xs max-w-full" data-ic-move="${person.id}" title="已鎖定 Other time: ${escHtml(icNote)}（不可刪除）· 拖拉此標籤可整體上下移動 IC 更期，或拉上下綠邊伸縮">
-                <span class="shrink-0">🔒</span>
-                <span class="truncate">Other time: ${escHtml(icNote)}</span>
-              </div>
-              <div class="ic-band-time text-[10px] font-semibold text-[#047857]/90 tabular-nums mt-auto pointer-events-none px-0.5">🔒 ${person.icStart}–${person.icEnd} (${fmtDuration(eM - sM, true)})</div>
-              <div class="ic-resize-handle-y bottom" data-ic-resize="end" data-staff-id="${person.id}" title="上下拖拉調整 IC 放工時間（鎖定 Other time: ${escHtml(icNote)}）"></div>
+            const isSalesMode = isIC || duty.mode === 'sales';
+            const isPhotogMode = !isIC && duty.mode === 'photog';
+            const bandCls = isSalesMode ? 'ic-base-band' : (isPhotogMode ? 'duty-photog-band' : 'duty-base-band');
+            const pillCls = isSalesMode
+              ? 'bg-white/95 border border-[#059669]/40 text-[#047857]'
+              : (isPhotogMode
+                ? 'bg-white/95 border border-[#3b82f6]/45 text-[#1d4ed8]'
+                : 'bg-white/95 border border-[#94a3b8]/65 text-[#475569]');
+            const edgeTipS = isIC ? `上下拖拉調整 IC 返工時間（鎖定 ${duty.label}）` : `上下拖拉調整 ${person.name} 返工時間（鎖定 ${duty.label}）`;
+            const edgeTipE = isIC ? `上下拖拉調整 IC 放工時間（鎖定 ${duty.label}）` : `上下拖拉調整 ${person.name} 放工時間（鎖定 ${duty.label}）`;
+            const moveTip = isIC
+              ? `已鎖定 ${duty.label}（不可刪除）· 拖拉此標籤可整體上下移動 IC 更期，或拉上下綠邊伸縮`
+              : `已鎖定 ${duty.label}（不可刪除）· 點擊文字直接切換 duty time / Other time: photog / Other time: sales；上下拖拉可整體移動；喺斜線上拖拉可加崗位格仔`;
+
+            const gaps = computeUncoveredGaps(person, sM, eM);
+            const cycleAttr = !isIC ? `data-cycle-duty-mode="${person.id}"` : '';
+            const switchIcon = !isIC ? '<span class="shrink-0 opacity-70 text-[10px]">⇄</span>' : '';
+
+            let gapPillsHtml = '';
+            for (const [gs, ge] of gaps) {
+              const gh = yOf(ge) - yOf(gs);
+              const relCy = ((yOf(gs) + yOf(ge)) / 2) - (top + 1);
+              const gRange = `${fromMin(gs)}–${fromMin(ge)}`;
+              const gDur = fmtDuration(ge - gs, true);
+              if (gh >= 52) {
+                gapPillsHtml += `<div class="ic-lock-pill absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl ${pillCls} shadow-xs max-w-[94%]" style="top:${relCy}px" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <div class="inline-flex items-center gap-1 text-[11px] font-bold leading-tight max-w-full">
+                    <span class="shrink-0">🔒</span>
+                    <span class="truncate">${escHtml(duty.label)}</span>
+                    ${switchIcon}
+                  </div>
+                  <div class="text-[10px] font-semibold tabular-nums leading-tight opacity-90 whitespace-nowrap">${gRange} (${gDur})</div>
+                </div>`;
+              } else if (gh >= 30) {
+                gapPillsHtml += `<div class="ic-lock-pill absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center px-1.5 py-0.5 rounded-lg ${pillCls} shadow-xs max-w-[94%]" style="top:${relCy}px" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <div class="inline-flex items-center gap-0.5 text-[10px] font-bold leading-tight max-w-full">
+                    <span class="truncate">${escHtml(duty.label)}</span>
+                    ${switchIcon}
+                  </div>
+                  <div class="text-[9.5px] font-semibold tabular-nums leading-tight opacity-85 whitespace-nowrap">${gRange}</div>
+                </div>`;
+              } else if (gh >= 16) {
+                gapPillsHtml += `<div class="ic-lock-pill absolute left-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full ${pillCls} text-[9.5px] font-bold tabular-nums shadow-xs max-w-[94%]" style="top:${relCy}px" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <span class="truncate">${gRange}</span>
+                </div>`;
+              }
+            }
+
+            html += `<div data-ic-band="${person.id}" class="${bandCls} absolute left-1 right-1 rounded-lg pointer-events-none z-[2]" style="top:${top + 1}px;height:${hPx - 2}px">
+              <div class="ic-resize-handle-y top" data-ic-resize="start" data-staff-id="${person.id}" title="${escHtml(edgeTipS)}"></div>
+              ${gapPillsHtml}
+              <div class="ic-resize-handle-y bottom" data-ic-resize="end" data-staff-id="${person.id}" title="${escHtml(edgeTipE)}"></div>
             </div>`;
           }
         }
@@ -2718,8 +3009,8 @@
       for (let h = state.startHour; h <= state.endHour; h++) hours.push(h);
 
       const pct = m => ((m - startM) / totalM) * 100;
-      const buildTimeOpts = (selectedVal) => {
-        let opts = '';
+      const buildTimeOpts = (selectedVal, allowEmpty = false) => {
+        let opts = allowEmpty ? `<option value="" ${!selectedVal ? 'selected' : ''}>未設</option>` : '';
         for (let m = startM; m <= endM; m += 15) {
           const t = fromMin(m);
           opts += `<option value="${t}" ${t === selectedVal ? 'selected' : ''}>${t}</option>`;
@@ -2733,7 +3024,7 @@
       // Time axis header
       html += `<div class="flex border-b border-[var(--border)] bg-[var(--background)]/60">`;
       html += `<div class="w-52 shrink-0 px-3 py-2.5 text-xs font-semibold text-[var(--muted-foreground)] border-r border-[var(--border)] flex items-center justify-between">
-        <span>同事 / 飯鐘</span><span>當值時段</span>
+        <span>同事 / 飯鐘</span><span>返工放工</span>
       </div>`;
       html += `<div class="flex-1 relative h-10">`;
       for (let h = state.startHour; h < state.endHour; h++) {
@@ -2753,8 +3044,28 @@
         const lm = LUNCH_MODES[person.lunchMode] || LUNCH_MODES.none;
         const isIC = person.group === 'ic';
         const hasOverlap = st.overlaps.length > 0;
-        const icStartVal = person.icStart || fromMin(Math.max(startM, 10 * 60 + 30));
-        const icEndVal = person.icEnd || fromMin(Math.min(endM, 23 * 60));
+        const duty = getDutyRange(person);
+        const selStartVal = isIC ? (duty.start || fromMin(Math.max(startM, 10 * 60 + 30))) : duty.start;
+        const selEndVal = isIC ? (duty.end || fromMin(Math.min(endM, 23 * 60))) : duty.end;
+        const isSalesMode = isIC || duty.mode === 'sales';
+        const isPhotogMode = !isIC && duty.mode === 'photog';
+        const selCls = isSalesMode
+          ? 'text-[10px] font-bold tabular-nums rounded px-1 py-0.5 bg-[#ecfdf5] text-[#047857] border border-[#059669]/35 cursor-pointer focus:outline-none'
+          : (isPhotogMode
+            ? 'text-[10px] font-bold tabular-nums rounded px-1 py-0.5 bg-[#eff6ff] text-[#1d4ed8] border border-[#3b82f6]/40 cursor-pointer focus:outline-none'
+            : 'text-[10px] font-semibold tabular-nums rounded px-1 py-0.5 bg-[#f1f5f9] text-[#334155] border border-[#94a3b8]/45 cursor-pointer focus:outline-none');
+        const dashCls = isSalesMode
+          ? 'text-[10px] text-[#047857] font-bold'
+          : (isPhotogMode ? 'text-[10px] text-[#1d4ed8] font-bold' : 'text-[10px] text-[#64748b] font-bold');
+        const selTitle = isIC
+          ? '調整 IC 當值時間（Other time: sales 已鎖定於此段）'
+          : '標記返工／放工時間（可點底框文字自由切換 duty time / Other time: photog / Other time: sales）';
+        const modeChipCls = isPhotogMode
+          ? 'bg-[#dbeafe] text-[#1d4ed8] border-[#93c5fd] hover:bg-[#bfdbfe]'
+          : (isSalesMode
+            ? 'bg-[#d1fae5] text-[#047857] border-[#6ee7b7] hover:bg-[#a7f3d0]'
+            : 'bg-[#f1f5f9] text-[#475569] border-[#cbd5e1] hover:bg-[#e2e8f0]');
+        const modeChipTxt = isPhotogMode ? '⇄ photog' : (isSalesMode ? '⇄ sales' : '⇄ duty');
 
         let row = `<div class="flex border-b border-[var(--border)] hover:bg-[var(--background)]/35 transition-colors">`;
         // Left label cell
@@ -2777,20 +3088,17 @@
               <option value="out" ${modeVal === 'out' ? 'selected' : ''}>出外 1h15·休15m</option>
               <option value="none" ${modeVal === 'none' ? 'selected' : ''}>無Lunch·休30m</option>
             </select>
-            ${isIC ? '' : `<span class="text-[var(--muted-foreground)] tabular-nums text-[10px] shrink-0">${st.spanStart ? `${st.spanStart}–${st.spanEnd}` : '未編更'}</span>`}
+            ${!isIC && duty.start && duty.end ? `<button type="button" data-cycle-duty-mode="${person.id}" class="duty-mode-switch-btn px-1.5 py-0.5 rounded-full text-[10px] font-bold border leading-none transition-colors shrink-0 ${modeChipCls}" title="點擊切換斜線底框模式：duty time / Other time: photog / Other time: sales">${modeChipTxt}</button>` : ''}
           </div>
-          ${isIC
-            ? `<div class="flex items-center gap-1" title="調整 IC 當值時間（Other time: sales 已鎖定於此段）">
-                <select data-quick-ic-start="${person.id}" class="text-[10px] font-bold tabular-nums rounded px-1 py-0.5 bg-[#ecfdf5] text-[#047857] border border-[#059669]/35 cursor-pointer focus:outline-none">${buildTimeOpts(icStartVal)}</select>
-                <span class="text-[10px] text-[#047857] font-bold">–</span>
-                <select data-quick-ic-end="${person.id}" class="text-[10px] font-bold tabular-nums rounded px-1 py-0.5 bg-[#ecfdf5] text-[#047857] border border-[#059669]/35 cursor-pointer focus:outline-none">${buildTimeOpts(icEndVal)}</select>
-              </div>`
-            : ''
-          }
+          <div class="flex items-center gap-1" title="${selTitle}">
+            <select data-quick-ic-start="${person.id}" class="${selCls}">${buildTimeOpts(selStartVal, !isIC)}</select>
+            <span class="${dashCls}">–</span>
+            <select data-quick-ic-end="${person.id}" class="${selCls}">${buildTimeOpts(selEndVal, !isIC)}</select>
+          </div>
         </div>`;
 
         // Right timeline lane
-        row += `<div class="flex-1 relative h-[62px] cursor-crosshair" data-lane-staff="${person.id}" data-lane-axis="x">`;
+        row += `<div class="flex-1 relative h-[68px] cursor-crosshair" data-lane-staff="${person.id}" data-lane-axis="x">`;
 
         // Grid lines
         for (let h = state.startHour; h < state.endHour; h++) {
@@ -2798,20 +3106,53 @@
           row += `<div class="absolute top-0 bottom-0 border-l border-dashed border-[var(--border)]/35 pointer-events-none" style="left:${pct(h * 60 + 30)}%"></div>`;
         }
 
-        // IC locked base duty band (automatically counts as Sales; left/right handles & lock pill adjust icStart/icEnd)
-        if (isIC && person.icStart && person.icEnd) {
-          const icNote = (person.otherTimeNote || '').trim() || 'sales';
-          const sM = Math.max(startM, toMin(person.icStart));
-          const eM = Math.min(endM, toMin(person.icEnd));
+        // Locked diagonal base band: IC/sales => emerald; photog => light-blue; duty => slate
+        if (duty.start && duty.end) {
+          const sM = Math.max(startM, toMin(duty.start));
+          const eM = Math.min(endM, toMin(duty.end));
           if (eM > sM) {
-            row += `<div data-ic-band="${person.id}" class="ic-base-band absolute top-1.5 bottom-1.5 rounded-lg flex items-center px-2.5 pointer-events-none z-[2]" style="left:${pct(sM)}%;width:${pct(eM) - pct(sM)}%">
-              <div class="ic-resize-handle-x left" data-ic-resize="start" data-staff-id="${person.id}" title="左右拖拉調整 IC 返工時間"></div>
-              <div class="ic-lock-pill inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/90 border border-[#059669]/40 text-[11px] font-bold text-[#047857] max-w-full" data-ic-move="${person.id}" title="已鎖定 Other time: ${escHtml(icNote)}（不可刪除）· 左右拖拉可整體移動 IC 更期">
-                <span>🔒</span>
-                <span class="truncate">Other time: ${escHtml(icNote)}</span>
-                <span class="ic-band-time text-[10px] font-semibold opacity-80 tabular-nums shrink-0">${person.icStart}–${person.icEnd}</span>
-              </div>
-              <div class="ic-resize-handle-x right" data-ic-resize="end" data-staff-id="${person.id}" title="左右拖拉調整 IC 放工時間"></div>
+            const bandSpan = eM - sM;
+            const bandCls = isSalesMode ? 'ic-base-band' : (isPhotogMode ? 'duty-photog-band' : 'duty-base-band');
+            const pillCls = isSalesMode
+              ? 'bg-white/95 border border-[#059669]/40 text-[#047857]'
+              : (isPhotogMode
+                ? 'bg-white/95 border border-[#3b82f6]/45 text-[#1d4ed8]'
+                : 'bg-white/95 border border-[#94a3b8]/60 text-[#475569]');
+            const edgeTipS = isIC ? '左右拖拉調整 IC 返工時間' : `左右拖拉調整 ${person.name} 返工時間（鎖定 ${duty.label}）`;
+            const edgeTipE = isIC ? '左右拖拉調整 IC 放工時間' : `左右拖拉調整 ${person.name} 放工時間（鎖定 ${duty.label}）`;
+            const moveTip = isIC
+              ? `已鎖定 ${duty.label}（不可刪除）· 左右拖拉可整體移動 IC 更期`
+              : `已鎖定 ${duty.label}（不可刪除）· 點擊文字直接切換 duty time / Other time: photog / Other time: sales；左右拖拉可整體移動`;
+            const gaps = computeUncoveredGaps(person, sM, eM);
+            const cycleAttr = !isIC ? `data-cycle-duty-mode="${person.id}"` : '';
+            const switchIcon = !isIC ? '<span class="shrink-0 opacity-70 text-[10px]">⇄</span>' : '';
+
+            let gapPillsHtml = '';
+            for (const [gs, ge] of gaps) {
+              const gDurM = ge - gs;
+              const relLeftPct = (((gs + ge) / 2 - sM) / bandSpan) * 100;
+              const gRange = `${fromMin(gs)}–${fromMin(ge)}`;
+              const gDur = fmtDuration(gDurM, true);
+              if (gDurM >= 75) {
+                gapPillsHtml += `<div class="ic-lock-pill absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center px-2 py-0.5 rounded-lg ${pillCls} shadow-xs whitespace-nowrap" style="left:${relLeftPct}%" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <div class="inline-flex items-center gap-1 text-[10.5px] font-bold leading-tight">
+                    <span>🔒</span>
+                    <span>${escHtml(duty.label)}</span>
+                    ${switchIcon}
+                  </div>
+                  <div class="text-[9.5px] font-semibold tabular-nums leading-tight opacity-90">${gRange} (${gDur})</div>
+                </div>`;
+              } else if (gDurM >= 30) {
+                gapPillsHtml += `<div class="ic-lock-pill absolute top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full ${pillCls} text-[10px] font-bold tabular-nums shadow-xs whitespace-nowrap" style="left:${relLeftPct}%" data-ic-move="${person.id}" ${cycleAttr} title="${escHtml(moveTip)}">
+                  <span>${gRange}</span>${switchIcon}
+                </div>`;
+              }
+            }
+
+            row += `<div data-ic-band="${person.id}" class="${bandCls} absolute top-1.5 bottom-1.5 rounded-lg pointer-events-none z-[2]" style="left:${pct(sM)}%;width:${pct(eM) - pct(sM)}%">
+              <div class="ic-resize-handle-x left" data-ic-resize="start" data-staff-id="${person.id}" title="${escHtml(edgeTipS)}"></div>
+              ${gapPillsHtml}
+              <div class="ic-resize-handle-x right" data-ic-resize="end" data-staff-id="${person.id}" title="${escHtml(edgeTipE)}"></div>
             </div>`;
           }
         }
@@ -3530,30 +3871,46 @@
         lx += ctx.measureText(it.text).width + 26;
       });
 
-      // Right hint: diagonal-striped Sales green matching IC column!
-      const hintTxt = '斜間淡綠 = IC 自動計入 Sales';
-      ctx.font = `600 16px ${FONT}`;
+      // Right hint: diagonal-striped Sales green + Photog light-blue swatches!
+      const hintTxt = '斜間虛格 = 預設崗位 (綠Sales / 藍Photog)';
+      ctx.font = `600 15.5px ${FONT}`;
       const hw = ctx.measureText(hintTxt).width;
-      const hx = PAD + CONTENT_W - hw - 20;
+      const hx = PAD + CONTENT_W - hw - 18;
+      // Blue diagonal swatch
+      const bx2 = hx - 28;
       ctx.save();
-      drawRoundRect(ctx, hx - 30, cy - 8, 22, 16, 4);
+      drawRoundRect(ctx, bx2, cy - 8, 20, 16, 4);
       ctx.clip();
-      fillDiagonalStripes(ctx, hx - 30, cy - 8, 22, 16, '#ecfdf5', '#d1fae5', 4);
+      fillDiagonalStripes(ctx, bx2, cy - 8, 20, 16, '#eff6ff', '#dbeafe', 4);
       ctx.restore();
       ctx.save();
-      drawRoundRect(ctx, hx - 30, cy - 8, 22, 16, 4);
+      drawRoundRect(ctx, bx2, cy - 8, 20, 16, 4);
       ctx.setLineDash([3, 2]);
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = '#065f46';
+      // Green diagonal swatch
+      const bx1 = bx2 - 24;
+      ctx.save();
+      drawRoundRect(ctx, bx1, cy - 8, 20, 16, 4);
+      ctx.clip();
+      fillDiagonalStripes(ctx, bx1, cy - 8, 20, 16, '#ecfdf5', '#d1fae5', 4);
+      ctx.restore();
+      ctx.save();
+      drawRoundRect(ctx, bx1, cy - 8, 20, 16, 4);
+      ctx.setLineDash([3, 2]);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#334155';
       ctx.fillText(hintTxt, hx, cy + 0.5);
 
       return H_BAR;
     }
 
-    // Exact matching diagonal-stripe Sales green band for IC "Other time: sales" (matches Tab 1 1:1!)
+    // Exact matching diagonal-stripe Sales green band for IC / Colleague "Other time: sales" (matches Tab 1 1:1!)
     function drawIcSalesStripeBand(ctx, bx, by, bw, bh, r = 10) {
       ctx.save();
       drawRoundRect(ctx, bx, by, bw, bh, r);
@@ -3568,6 +3925,50 @@
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
+    }
+
+    // Soft light-blue diagonal dashed band for Colleague "Other time: photog" (matches Tab 1 1:1!)
+    function drawPhotogDutyStripeBand(ctx, bx, by, bw, bh, r = 10) {
+      ctx.save();
+      drawRoundRect(ctx, bx, by, bw, bh, r);
+      ctx.clip();
+      fillDiagonalStripes(ctx, bx, by, bw, bh, '#eff6ff', '#dbeafe', 14);
+      ctx.restore();
+
+      ctx.save();
+      drawRoundRect(ctx, bx, by, bw, bh, r);
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Matching neutral slate diagonal-stripe band for colleague locked "duty time" (matches Tab 1 1:1!)
+    function drawDutyTimeStripeBand(ctx, bx, by, bw, bh, r = 10) {
+      ctx.save();
+      drawRoundRect(ctx, bx, by, bw, bh, r);
+      ctx.clip();
+      fillDiagonalStripes(ctx, bx, by, bw, bh, '#f8fafc', '#e2e8f0', 14);
+      ctx.restore();
+
+      ctx.save();
+      drawRoundRect(ctx, bx, by, bw, bh, r);
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function getDutyPdfPalette(duty) {
+      if (duty.isIC || duty.mode === 'sales') {
+        return { draw: drawIcSalesStripeBand, border: '#6ee7b7', text: '#065f46', subText: '#047857' };
+      }
+      if (duty.mode === 'photog') {
+        return { draw: drawPhotogDutyStripeBand, border: '#93c5fd', text: '#1e40af', subText: '#1d4ed8' };
+      }
+      return { draw: drawDutyTimeStripeBand, border: '#cbd5e1', text: '#475569', subText: '#64748b' };
     }
 
     // Unified refined soft-pastel shift card with crisp left accent bar (ALL 5 shift types!)
@@ -3961,45 +4362,85 @@
         const st = getStaffStats(person);
         const isIC = person.group === 'ic';
 
-        // IC Diagonal-Striped Sales Green Base Band (matches Sales tone & Tab 1 1:1!)
-        if (isIC && person.icStart && person.icEnd) {
-          const icNote = (person.otherTimeNote || '').trim() || 'sales';
-          const sM = Math.max(effStartM, toMin(person.icStart));
-          const eM = Math.min(effEndM, toMin(person.icEnd));
+        // Locked Diagonal-Striped Base Band: IC/sales => emerald; photog => light-blue; duty => slate
+        const duty = getDutyRange(person);
+        if (duty.start && duty.end) {
+          const sM = Math.max(effStartM, toMin(duty.start));
+          const eM = Math.min(effEndM, toMin(duty.end));
           if (eM > sM) {
             const bx = colX + 7;
             const bw = colW - 14;
             const by = yOf(sM) + 2;
             const bh = yOf(eM) - yOf(sM) - 4;
-            drawIcSalesStripeBand(ctx, bx, by, bw, bh, 10);
+            const pal = getDutyPdfPalette(duty);
+            pal.draw(ctx, bx, by, bw, bh, 10);
 
-            const gaps = [];
-            let cursor = sM;
-            for (const b of st.sorted) {
-              const bs = Math.max(sM, toMin(b.start));
-              const be = Math.min(eM, toMin(b.end));
-              if (bs > cursor) gaps.push([cursor, bs]);
-              cursor = Math.max(cursor, be);
-            }
-            if (cursor < eM) gaps.push([cursor, eM]);
+            const gaps = computeUncoveredGaps(person, effStartM, effEndM);
+            const tagTxt = duty.label;
+            const maxBadgeW = bw - 12;
 
-            const tagTxt = `Other time: ${icNote}`;
-            const tagSz = pickProFontSize(ctx, tagTxt, '700', 16.5, 13, bw - 34, FONT);
-            ctx.font = `700 ${tagSz}px ${FONT}`;
-            const tagW = Math.min(bw - 14, ctx.measureText(tagTxt).width + 24);
             gaps.forEach(([gs, ge]) => {
               const gh = yOf(ge) - yOf(gs);
-              if (gh >= 46) {
-                const cy = (yOf(gs) + yOf(ge)) / 2;
-                drawRoundRect(ctx, bx + (bw - tagW) / 2, cy - 16, tagW, 32, 999);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+              const cy = (yOf(gs) + yOf(ge)) / 2;
+              const gFullTxt = `${fromMin(gs)}–${fromMin(ge)} (${fmtDuration(ge - gs, true)})`;
+              const gShortTxt = `${fromMin(gs)}–${fromMin(ge)}`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+
+              if (gh >= 64) {
+                const sz1 = pickProFontSize(ctx, tagTxt, '700', 16, 12, maxBadgeW - 22, FONT);
+                ctx.font = `700 ${sz1}px ${FONT}`;
+                const w1 = ctx.measureText(tagTxt).width;
+                const sz2 = pickProFontSize(ctx, gFullTxt, '600', 14.5, 11.5, maxBadgeW - 22, FONT);
+                ctx.font = `600 ${sz2}px ${FONT}`;
+                const w2 = ctx.measureText(gFullTxt).width;
+                const pillW = Math.min(maxBadgeW, Math.max(w1, w2) + 26);
+                const pillH = 50;
+                drawRoundRect(ctx, bx + (bw - pillW) / 2, cy - pillH / 2, pillW, pillH, 11);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
                 ctx.fill();
-                ctx.strokeStyle = '#6ee7b7';
+                ctx.strokeStyle = pal.border;
                 ctx.lineWidth = 1.6;
                 ctx.stroke();
-                ctx.fillStyle = '#065f46';
-                ctx.textAlign = 'center';
-                ctx.fillText(tagTxt, bx + bw / 2, cy + 0.5);
+
+                ctx.fillStyle = pal.text;
+                drawProTextFit(ctx, tagTxt, bx + bw / 2, cy - 10.5, pillW - 16, '700', 16, 12, FONT);
+                ctx.fillStyle = pal.subText;
+                drawProTextFit(ctx, gFullTxt, bx + bw / 2, cy + 11.5, pillW - 16, '600', 14.5, 11.5, FONT);
+              } else if (gh >= 36) {
+                const sz1 = pickProFontSize(ctx, tagTxt, '700', 13, 10.5, maxBadgeW - 16, FONT);
+                ctx.font = `700 ${sz1}px ${FONT}`;
+                const w1 = ctx.measureText(tagTxt).width;
+                const sz2 = pickProFontSize(ctx, gShortTxt, '600', 12, 10, maxBadgeW - 16, FONT);
+                ctx.font = `600 ${sz2}px ${FONT}`;
+                const w2 = ctx.measureText(gShortTxt).width;
+                const pillW = Math.min(maxBadgeW, Math.max(w1, w2) + 20);
+                const pillH = 34;
+                drawRoundRect(ctx, bx + (bw - pillW) / 2, cy - pillH / 2, pillW, pillH, 9);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fill();
+                ctx.strokeStyle = pal.border;
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+
+                ctx.fillStyle = pal.text;
+                drawProTextFit(ctx, tagTxt, bx + bw / 2, cy - 7, pillW - 12, '700', 13, 10.5, FONT);
+                ctx.fillStyle = pal.subText;
+                drawProTextFit(ctx, gShortTxt, bx + bw / 2, cy + 8, pillW - 12, '600', 12, 10, FONT);
+              } else if (gh >= 20) {
+                const sz = pickProFontSize(ctx, gShortTxt, '700', 12, 9.5, maxBadgeW - 14, FONT);
+                ctx.font = `700 ${sz}px ${FONT}`;
+                const pillW = Math.min(maxBadgeW, ctx.measureText(gShortTxt).width + 18);
+                const pillH = 20;
+                drawRoundRect(ctx, bx + (bw - pillW) / 2, cy - pillH / 2, pillW, pillH, 999);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fill();
+                ctx.strokeStyle = pal.border;
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                ctx.fillStyle = pal.subText;
+                drawProTextFit(ctx, gShortTxt, bx + bw / 2, cy + 0.5, pillW - 10, '700', 12, 9.5, FONT);
               }
             });
             ctx.textAlign = 'left';
@@ -4369,29 +4810,70 @@
           drawProTextFit(ctx, `${st.spanStart}–${st.spanEnd}`, PAD + 144, ry + rowH - 18.5, 146, '600', 16.5, 13, FONT);
         }
 
-        // IC diagonal-striped Sales green duty band (matches Tab 1 1:1!)
-        if (isIC && person.icStart && person.icEnd) {
-          const icNote = (person.otherTimeNote || '').trim() || 'sales';
-          const sM = Math.max(effStartM, toMin(person.icStart));
-          const eM = Math.min(effEndM, toMin(person.icEnd));
+        // Locked Diagonal-Striped Base Band: IC/sales => emerald; photog => light-blue; duty => slate
+        const duty = getDutyRange(person);
+        if (duty.start && duty.end) {
+          const sM = Math.max(effStartM, toMin(duty.start));
+          const eM = Math.min(effEndM, toMin(duty.end));
           if (eM > sM) {
             const bx = xOf(sM) + 2;
             const bw = xOf(eM) - xOf(sM) - 4;
-            drawIcSalesStripeBand(ctx, bx, ry + 10, bw, rowH - 20, 9);
-            const tagTxt = `Other time: ${icNote}`;
-            const tagSz = pickProFontSize(ctx, tagTxt, '700', 17, 13, bw - 34, FONT);
-            ctx.font = `700 ${tagSz}px ${FONT}`;
-            const tagW = Math.min(bw - 24, ctx.measureText(tagTxt).width + 24);
-            if (tagW >= 90) {
-              drawRoundRect(ctx, bx + 14, ry + rowH / 2 - 15, tagW, 30, 999);
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-              ctx.fill();
-              ctx.strokeStyle = '#6ee7b7';
-              ctx.lineWidth = 1.6;
-              ctx.stroke();
-              ctx.fillStyle = '#065f46';
-              ctx.fillText(tagTxt, bx + 26, ry + rowH / 2 + 0.5);
-            }
+            const pal = getDutyPdfPalette(duty);
+            pal.draw(ctx, bx, ry + 10, bw, rowH - 20, 9);
+
+            const gaps = computeUncoveredGaps(person, effStartM, effEndM);
+            const tagTxt = duty.label;
+            const gcy = ry + rowH / 2;
+
+            gaps.forEach(([gs, ge]) => {
+              const gx = xOf(gs) + 4;
+              const gw = xOf(ge) - xOf(gs) - 8;
+              const gcx = gx + gw / 2;
+              const gFullTxt = `${fromMin(gs)}–${fromMin(ge)} (${fmtDuration(ge - gs, true)})`;
+              const gShortTxt = `${fromMin(gs)}–${fromMin(ge)}`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+
+              if (gw >= 135) {
+                const maxW = gw - 10;
+                const sz1 = pickProFontSize(ctx, tagTxt, '700', 15.5, 11.5, maxW - 20, FONT);
+                ctx.font = `700 ${sz1}px ${FONT}`;
+                const w1 = ctx.measureText(tagTxt).width;
+                const sz2 = pickProFontSize(ctx, gFullTxt, '600', 14, 11, maxW - 20, FONT);
+                ctx.font = `600 ${sz2}px ${FONT}`;
+                const w2 = ctx.measureText(gFullTxt).width;
+                const pillW = Math.min(maxW, Math.max(w1, w2) + 26);
+                const pillH = 46;
+                drawRoundRect(ctx, gcx - pillW / 2, gcy - pillH / 2, pillW, pillH, 10);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fill();
+                ctx.strokeStyle = pal.border;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = pal.text;
+                drawProTextFit(ctx, tagTxt, gcx, gcy - 9.5, pillW - 16, '700', 15.5, 11.5, FONT);
+                ctx.fillStyle = pal.subText;
+                drawProTextFit(ctx, gFullTxt, gcx, gcy + 10.5, pillW - 16, '600', 14, 11, FONT);
+              } else if (gw >= 72) {
+                const maxW = gw - 6;
+                const pillW = maxW;
+                const pillH = 34;
+                drawRoundRect(ctx, gcx - pillW / 2, gcy - pillH / 2, pillW, pillH, 8);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fill();
+                ctx.strokeStyle = pal.border;
+                ctx.lineWidth = 1.3;
+                ctx.stroke();
+
+                const shortRole = duty.mode === 'photog' ? 'Photog' : (duty.mode === 'sales' ? 'Sales' : 'duty');
+                ctx.fillStyle = pal.text;
+                drawProTextFit(ctx, shortRole, gcx, gcy - 7, pillW - 10, '700', 13, 10, FONT);
+                ctx.fillStyle = pal.subText;
+                drawProTextFit(ctx, gShortTxt, gcx, gcy + 8, pillW - 10, '600', 11.5, 9.5, FONT);
+              }
+            });
+            ctx.textAlign = 'left';
           }
         }
 
@@ -4854,27 +5336,48 @@
       modalBlockCtx = null;
     }
 
+    function syncStaffDutyModalLabels(isIC) {
+      const lbl = document.getElementById('modal-staff-duty-label');
+      if (lbl) {
+        lbl.textContent = isIC
+          ? 'IC 當值時間（鎖定斜線底框 Other time: sales，未填時段自動計入 Sales）'
+          : '返工 / 放工時間（鎖定斜線底框，可直接點文字切換 Photog/Sales 或喺上面加格仔）';
+      }
+      const modeWrap = document.getElementById('modal-staff-dutymode-wrap');
+      if (modeWrap) modeWrap.classList.toggle('hidden', isIC);
+    }
+
     function openStaffModal(staffId = null) {
       const existing = staffId ? state.staff.find(s => s.id === staffId) : null;
       modalStaffCtx = { staffId: existing ? existing.id : null };
+      const groupVal = existing ? existing.group : 'others';
+      const isIC = groupVal === 'ic';
 
-      populateTimeSelect(document.getElementById('modal-staff-icstart'), 6, 24);
-      populateTimeSelect(document.getElementById('modal-staff-icend'), 6, 24);
+      const sSel = document.getElementById('modal-staff-icstart');
+      const eSel = document.getElementById('modal-staff-icend');
+      populateTimeSelect(sSel, 6, 24);
+      populateTimeSelect(eSel, 6, 24);
+      sSel.insertAdjacentHTML('afterbegin', '<option value="">未設（不顯示斜線）</option>');
+      eSel.insertAdjacentHTML('afterbegin', '<option value="">未設（不顯示斜線）</option>');
       populateTimeSelect(document.getElementById('modal-staff-basestart'), 6, 24);
       populateTimeSelect(document.getElementById('modal-staff-baseend'), 6, 24);
 
+      const duty = existing ? getDutyRange(existing) : { start: '11:00', end: '20:00', mode: 'duty' };
       document.getElementById('modal-staff-title').textContent = existing ? `編輯同事 — ${existing.name}` : '新增同事';
       document.getElementById('modal-staff-name').value = existing ? existing.name : '';
-      document.getElementById('modal-staff-group').value = existing ? existing.group : 'others';
+      document.getElementById('modal-staff-group').value = groupVal;
       document.getElementById('modal-staff-lunch').value = existing ? (existing.lunchMode || 'bring') : 'bring';
       document.getElementById('modal-staff-othernote').value = existing ? (existing.otherTimeNote || '') : 'sales';
-      document.getElementById('modal-staff-icstart').value = existing && existing.icStart ? existing.icStart : '10:30';
-      document.getElementById('modal-staff-icend').value = existing && existing.icEnd ? existing.icEnd : '23:00';
-      document.getElementById('modal-staff-basetype').value = 'photog';
-      document.getElementById('modal-staff-basestart').value = '10:30';
-      document.getElementById('modal-staff-baseend').value = '19:30';
-      document.getElementById('modal-staff-ic-fields').classList.toggle('hidden', (existing ? existing.group : 'others') !== 'ic');
-      document.getElementById('modal-staff-initshift').classList.toggle('hidden', !!existing || (existing ? existing.group : 'others') === 'ic');
+      sSel.value = duty.start || (isIC ? '11:00' : '');
+      eSel.value = duty.end || (isIC ? '20:00' : '');
+      const dmSel = document.getElementById('modal-staff-dutymode');
+      if (dmSel) dmSel.value = existing ? (existing.dutyMode || 'duty') : 'duty';
+      document.getElementById('modal-staff-basetype').value = 'none';
+      document.getElementById('modal-staff-basestart').value = '11:00';
+      document.getElementById('modal-staff-baseend').value = '20:00';
+      syncStaffDutyModalLabels(isIC);
+      document.getElementById('modal-staff-ic-fields').classList.toggle('hidden', !isIC);
+      document.getElementById('modal-staff-initshift').classList.toggle('hidden', !!existing || isIC);
       document.getElementById('modal-staff-delete').classList.toggle('hidden', !existing);
 
       const modal = document.getElementById('modal-staff');
@@ -5296,6 +5799,24 @@
           return;
         }
 
+        const cycleDutyEl = e.target.closest('[data-cycle-duty-mode]');
+        if (cycleDutyEl) {
+          const person = state.staff.find(s => s.id === cycleDutyEl.dataset.cycleDutyMode);
+          if (person && person.group !== 'ic') {
+            pushHistory();
+            const nextMode = cycleStaffDutyMode(person);
+            saveState();
+            renderAll();
+            const msgMap = {
+              photog: `${person.name} 底框已切換：Other time: photog（淡藍斜線・自動計入 Photog 及文字版）`,
+              sales: `${person.name} 底框已切換：Other time: sales（淺綠斜線・自動計入 Sales 及文字版）`,
+              duty: `${person.name} 底框已切換：duty time（灰斜線・純標記返工放工）`
+            };
+            showToast(msgMap[nextMode] || '已切換底框模式');
+          }
+          return;
+        }
+
         // Ignore pure click on resize handles, locked IC band controls, or inline header selects
         if (e.target.closest('[data-resize], [data-ic-resize], [data-ic-move], [data-quick-lunch], [data-quick-ic-start], [data-quick-ic-end]')) return;
 
@@ -5549,7 +6070,7 @@
         showToast('已拆分成兩段時段');
       });
 
-      // Direct 1-click Lunch + Break mode selector and inline IC duty time selector in column/row headers
+      // Direct 1-click Lunch + Break mode selector and inline 返工/放工 duty time selector for EVERY colleague
       document.getElementById('app-shell').addEventListener('change', e => {
         const quickIcStart = e.target.closest('[data-quick-ic-start]');
         const quickIcEnd = e.target.closest('[data-quick-ic-end]');
@@ -5557,10 +6078,25 @@
           const staffId = quickIcStart ? quickIcStart.dataset.quickIcStart : quickIcEnd.dataset.quickIcEnd;
           const person = state.staff.find(s => s.id === staffId);
           if (!person) return;
+          const isIC = person.group === 'ic';
+          const duty = getDutyRange(person);
           const minBound = state.startHour * 60;
           const maxBound = state.endHour * 60;
-          let sM = toMin(quickIcStart ? quickIcStart.value : (person.icStart || '10:30'));
-          let eM = toMin(quickIcEnd ? quickIcEnd.value : (person.icEnd || '23:00'));
+          const rawS = quickIcStart ? quickIcStart.value : duty.start;
+          const rawE = quickIcEnd ? quickIcEnd.value : duty.end;
+
+          // Non-IC colleague can clear duty time by choosing "未設"
+          if (!isIC && ((quickIcStart && !rawS) || (quickIcEnd && !rawE))) {
+            pushHistory();
+            setDutyRange(person, '', '');
+            saveState();
+            renderAll();
+            showToast(`已清除 ${person.name} 嘅 duty time 斜線底框`);
+            return;
+          }
+
+          let sM = rawS ? toMin(rawS) : (rawE ? Math.max(minBound, toMin(rawE) - 540) : Math.max(minBound, 11 * 60));
+          let eM = rawE ? toMin(rawE) : Math.min(maxBound, sM + 540);
           if (eM - sM < 30) {
             if (quickIcStart) {
               eM = Math.min(maxBound, sM + 60);
@@ -5571,12 +6107,15 @@
             }
           }
           pushHistory();
-          person.icStart = fromMin(sM);
-          person.icEnd = fromMin(eM);
-          if (!person.otherTimeNote || !person.otherTimeNote.trim()) person.otherTimeNote = 'sales';
+          setDutyRange(person, fromMin(sM), fromMin(eM));
+          if (isIC && (!person.otherTimeNote || !person.otherTimeNote.trim())) person.otherTimeNote = 'sales';
           saveState();
           renderAll();
-          showToast(`🔒 已調整 IC ${person.name} 當值時間：${person.icStart}–${person.icEnd} (${fmtDuration(eM - sM, true)}) · Other time: sales 已鎖定`);
+          if (isIC) {
+            showToast(`🔒 已調整 IC ${person.name} 當值時間：${person.icStart}–${person.icEnd} (${fmtDuration(eM - sM, true)}) · Other time: sales 已鎖定`);
+          } else {
+            showToast(`🔒 已設定 ${person.name} duty time：${person.dutyStart}–${person.dutyEnd} (${fmtDuration(eM - sM, true)}) · 可直接喺斜線上拉 Photog/Sales`);
+          }
           return;
         }
 
@@ -5600,8 +6139,15 @@
       // Staff Modal events
       document.getElementById('modal-staff-group').addEventListener('change', e => {
         const isIC = e.target.value === 'ic';
+        syncStaffDutyModalLabels(isIC);
         document.getElementById('modal-staff-ic-fields').classList.toggle('hidden', !isIC);
         document.getElementById('modal-staff-initshift').classList.toggle('hidden', !!modalStaffCtx?.staffId || isIC);
+        if (isIC) {
+          const sEl = document.getElementById('modal-staff-icstart');
+          const eEl = document.getElementById('modal-staff-icend');
+          if (!sEl.value) sEl.value = '11:00';
+          if (!eEl.value) eEl.value = '20:00';
+        }
       });
       document.getElementById('modal-staff-close').addEventListener('click', closeStaffModal);
       document.getElementById('modal-staff-cancel').addEventListener('click', closeStaffModal);
@@ -5611,13 +6157,22 @@
         const name = document.getElementById('modal-staff-name').value.trim();
         if (!name) { showToast('請輸入同事名稱'); return; }
         const group = document.getElementById('modal-staff-group').value;
+        const isIC = group === 'ic';
         const lunchMode = document.getElementById('modal-staff-lunch').value;
         const otherTimeNote = document.getElementById('modal-staff-othernote').value.trim() || 'sales';
-        const icStart = document.getElementById('modal-staff-icstart').value;
-        const icEnd = document.getElementById('modal-staff-icend').value;
-        if (group === 'ic' && toMin(icEnd) <= toMin(icStart)) {
-          showToast('IC 結束時間必須晚過開始時間');
-          return;
+        const dutyModeVal = (document.getElementById('modal-staff-dutymode')?.value) || 'duty';
+        let dutyStartVal = document.getElementById('modal-staff-icstart').value;
+        let dutyEndVal = document.getElementById('modal-staff-icend').value;
+        if (isIC) {
+          if (!dutyStartVal || !dutyEndVal || toMin(dutyEndVal) <= toMin(dutyStartVal)) {
+            showToast('IC 放工時間必須晚過返工時間');
+            return;
+          }
+        } else if (dutyStartVal || dutyEndVal) {
+          if (!dutyStartVal || !dutyEndVal || toMin(dutyEndVal) <= toMin(dutyStartVal)) {
+            showToast('放工時間必須晚過返工時間（或兩邊都揀「未設」）');
+            return;
+          }
         }
 
         pushHistory();
@@ -5629,9 +6184,12 @@
             modeChanged = person.lunchMode !== lunchMode;
             person.name = name;
             person.group = group;
-            person.otherTimeNote = group === 'ic' ? otherTimeNote : '';
-            person.icStart = group === 'ic' ? icStart : '';
-            person.icEnd = group === 'ic' ? icEnd : '';
+            person.otherTimeNote = isIC ? otherTimeNote : '';
+            person.icStart = isIC ? dutyStartVal : '';
+            person.icEnd = isIC ? dutyEndVal : '';
+            person.dutyStart = !isIC ? dutyStartVal : '';
+            person.dutyEnd = !isIC ? dutyEndVal : '';
+            person.dutyMode = !isIC ? dutyModeVal : 'sales';
             targetPerson = person;
           }
         } else {
@@ -5640,12 +6198,15 @@
             name,
             group,
             lunchMode,
-            otherTimeNote: group === 'ic' ? otherTimeNote : '',
-            icStart: group === 'ic' ? icStart : '',
-            icEnd: group === 'ic' ? icEnd : '',
+            otherTimeNote: isIC ? otherTimeNote : '',
+            icStart: isIC ? dutyStartVal : '',
+            icEnd: isIC ? dutyEndVal : '',
+            dutyStart: !isIC ? dutyStartVal : '',
+            dutyEnd: !isIC ? dutyEndVal : '',
+            dutyMode: !isIC ? dutyModeVal : 'sales',
             blocks: []
           };
-          if (group !== 'ic') {
+          if (!isIC) {
             const baseType = document.getElementById('modal-staff-basetype').value;
             const baseStart = document.getElementById('modal-staff-basestart').value;
             const baseEnd = document.getElementById('modal-staff-baseend').value;
@@ -5823,7 +6384,7 @@
         const totalM = Math.max(60, endBoundM - startBoundM);
         const forcePaint = dragToolMode === 'paint' || e.altKey;
 
-        // Case 0A: Resize locked IC "Other time: sales" duty span (top/bottom or left/right emerald handle)
+        // Case 0A: Resize locked duty band (IC "Other time: sales" or Colleague "duty time")
         if (!e.altKey && icResizeEl) {
           e.preventDefault();
           e.stopPropagation();
@@ -5832,8 +6393,9 @@
           const bandEl = icResizeEl.closest('[data-ic-band]');
           const person = state.staff.find(s => s.id === staffId);
           if (!person || !bandEl) return;
-          const origStart = toMin(person.icStart || '10:30');
-          const origEnd = toMin(person.icEnd || '23:00');
+          const duty = getDutyRange(person);
+          const origStart = toMin(duty.start || '11:00');
+          const origEnd = toMin(duty.end || '20:00');
           drag = {
             mode: 'ic-resize',
             edge,
@@ -5847,7 +6409,8 @@
             bandEl,
             staffId,
             staffName: person.name,
-            icNote: (person.otherTimeNote || '').trim() || 'sales',
+            isIC: duty.isIC,
+            dutyLabel: duty.label,
             origStart,
             origEnd,
             curStart: origStart,
@@ -5859,7 +6422,7 @@
           return;
         }
 
-        // Case 0B: Shift locked IC "Other time: sales" duty window (stays locked to IC lane, never deletable)
+        // Case 0B: Shift locked duty band (stays locked to colleague's lane, never deletable)
         if (!e.altKey && icMoveEl) {
           e.preventDefault();
           e.stopPropagation();
@@ -5867,8 +6430,9 @@
           const bandEl = icMoveEl.closest('[data-ic-band]');
           const person = state.staff.find(s => s.id === staffId);
           if (!person || !bandEl) return;
-          const origStart = toMin(person.icStart || '10:30');
-          const origEnd = toMin(person.icEnd || '23:00');
+          const duty = getDutyRange(person);
+          const origStart = toMin(duty.start || '11:00');
+          const origEnd = toMin(duty.end || '20:00');
           drag = {
             mode: 'ic-move',
             axis,
@@ -5881,7 +6445,8 @@
             bandEl,
             staffId,
             staffName: person.name,
-            icNote: (person.otherTimeNote || '').trim() || 'sales',
+            isIC: duty.isIC,
+            dutyLabel: duty.label,
             origStart,
             origEnd,
             curStart: origStart,
@@ -6075,7 +6640,8 @@
               : `${fromMin(sM)}–${fromMin(eM)}`;
           }
           if (drag.axis === 'y') updateVerticalGuide(drag.edge === 'end' ? eM : sM);
-          showHud(e.clientX, e.clientY, `🔒 IC ${drag.staffName} · Other time: ${drag.icNote} ${fromMin(sM)}–${fromMin(eM)} (${fmtDuration(eM - sM, true)})`);
+          const whoPrefix = drag.isIC ? `IC ${drag.staffName}` : drag.staffName;
+          showHud(e.clientX, e.clientY, `🔒 ${whoPrefix} · ${drag.dutyLabel} ${fromMin(sM)}–${fromMin(eM)} (${fmtDuration(eM - sM, true)})`);
           return;
         }
 
@@ -6094,7 +6660,8 @@
               : `${fromMin(sM)}–${fromMin(eM)}`;
           }
           if (drag.axis === 'y') updateVerticalGuide(sM);
-          showHud(e.clientX, e.clientY, `🔒 IC ${drag.staffName} · 移動更期 ${fromMin(sM)}–${fromMin(eM)} (${fmtDuration(dur, true)})`);
+          const whoPrefix = drag.isIC ? `IC ${drag.staffName}` : drag.staffName;
+          showHud(e.clientX, e.clientY, `🔒 ${whoPrefix} · 移動 ${drag.dutyLabel} ${fromMin(sM)}–${fromMin(eM)} (${fmtDuration(dur, true)})`);
           return;
         }
 
@@ -6257,11 +6824,18 @@
             pushHistory();
             const person = state.staff.find(s => s.id === d.staffId);
             if (person) {
-              person.icStart = fromMin(d.curStart);
-              person.icEnd = fromMin(d.curEnd);
-              if (!person.otherTimeNote || !person.otherTimeNote.trim()) person.otherTimeNote = 'sales';
+              const sStr = fromMin(d.curStart);
+              const eStr = fromMin(d.curEnd);
+              setDutyRange(person, sStr, eStr);
+              if (person.group === 'ic' && (!person.otherTimeNote || !person.otherTimeNote.trim())) {
+                person.otherTimeNote = 'sales';
+              }
               saveState();
-              showToast(`🔒 已調整 IC ${person.name} 當值時間：${person.icStart}–${person.icEnd} (${fmtDuration(d.curEnd - d.curStart, true)}) · Other time: ${d.icNote} 已鎖定`);
+              if (person.group === 'ic') {
+                showToast(`🔒 已調整 IC ${person.name} 當值時間：${sStr}–${eStr} (${fmtDuration(d.curEnd - d.curStart, true)}) · ${d.dutyLabel} 已鎖定`);
+              } else {
+                showToast(`🔒 已調整 ${person.name} duty time：${sStr}–${eStr} (${fmtDuration(d.curEnd - d.curStart, true)})`);
+              }
             }
           }
           renderAll();
