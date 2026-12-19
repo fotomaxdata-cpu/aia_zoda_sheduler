@@ -585,6 +585,15 @@
       border: 2.5px solid #007aff;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
     }
+    .m-tt-block.is-compact-blk .m-ios-handle.top {
+      left: 6px;
+      transform: none;
+    }
+    .m-tt-block.is-compact-blk .m-ios-handle.bottom {
+      left: auto;
+      right: 6px;
+      transform: none;
+    }
     .m-tt-col-hdr {
       cursor: pointer;
       user-select: none;
@@ -6559,8 +6568,13 @@
           guideBar.className = 'px-3 py-1 bg-[#ecfdf5] border-t border-[#6ee7b7] text-[10.5px] font-bold text-[#047857] flex items-center justify-between gap-2';
           guideText.innerHTML = `🎨 已揀 <b>${bName}</b>：點時間表放 1 次（放完自動取消，防誤加）`;
         } else if (mobileSel?.kind === 'block') {
+          const selP = state.staff.find(s => s.id === mobileSel.staffId);
+          const selB = selP && (selP.blocks || []).find(b => b.id === mobileSel.blockId);
+          const isRest = selB && (selB.type === 'lunch' || selB.type === 'break');
           guideBar.className = 'px-3 py-1 bg-[#eff6ff] border-t border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] flex items-center justify-between gap-2';
-          guideText.innerHTML = '🔵 <b>拖藍點</b>拉長短 · <b>拖格仔</b>上下移 · <b>長按格仔</b>即刪除';
+          guideText.innerHTML = isRest
+            ? '🔵 <b>拖格仔</b>上下調時間（Lunch／Break 已保護，長按唔會刪除）'
+            : '🔵 <b>拖藍點</b>拉長短 · <b>拖格仔</b>上下移 · <b>長按格仔</b>即刪除';
         } else {
           guideBar.className = 'px-3 py-1 bg-[#eff6ff]/90 border-t border-[#dbeafe] text-[10.5px] font-semibold text-[#1e40af] flex items-center justify-between gap-2';
           guideText.innerHTML = '點格仔可拖拉調時段 · <b>長按</b>即刪除 · 按下方按鈕單次加入';
@@ -6816,8 +6830,10 @@
             } else if (bh >= 24) {
               inner = `<span class="text-[10px] font-extrabold leading-tight truncate w-full px-1">${escHtml(fullTitle)}</span>
                 <span class="text-[9px] font-semibold opacity-85 tabular-nums leading-tight">${b.start}–${b.end}</span>`;
+            } else if (b.type === 'break') {
+              inner = `<span class="text-[8.5px] font-extrabold tabular-nums tracking-tight leading-none whitespace-nowrap px-0.5">Brk ${b.start}–${b.end}</span>`;
             } else {
-              inner = `<span class="text-[9px] font-extrabold leading-none truncate w-full px-0.5">${escHtml(fullTitle)}</span>`;
+              inner = `<span class="text-[8.5px] font-extrabold tabular-nums tracking-tight leading-none truncate w-full px-0.5">${escHtml(shortTitle)} ${b.start}</span>`;
             }
           } else {
             if (bh >= 40) {
@@ -6825,18 +6841,26 @@
                 <span class="text-[8.5px] font-semibold opacity-90 tabular-nums leading-tight">${b.start}</span>
                 <span class="text-[8px] opacity-80 leading-tight">${durTxt}</span>`;
             } else if (bh >= 20) {
-              inner = `<span class="text-[9px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(shortTitle)}</span>
-                <span class="text-[8px] opacity-85 tabular-nums leading-tight">${durTxt}</span>`;
+              if (b.type === 'break') {
+                inner = `<span class="text-[8.5px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">Brk</span>
+                  <span class="text-[7.5px] font-bold opacity-90 tabular-nums tracking-tighter leading-tight whitespace-nowrap">${b.start}–${b.end}</span>`;
+              } else {
+                inner = `<span class="text-[9px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(shortTitle)}</span>
+                  <span class="text-[8px] opacity-85 tabular-nums leading-tight">${b.start}</span>`;
+              }
+            } else if (b.type === 'break') {
+              inner = `<span class="text-[7.5px] tracking-tighter font-extrabold tabular-nums leading-none whitespace-nowrap">${b.start}–${b.end}</span>`;
             } else {
               inner = `<span class="text-[8px] tracking-tight font-extrabold leading-none truncate w-full px-0.5">${escHtml(shortTitle)}</span>`;
             }
           }
+          const isCompactBlk = bh < 24;
           const handlesHtml = isBlkSel
             ? `<div class="m-ios-handle top" data-m-handle="start" data-m-sid="${person.id}" data-m-bid="${b.id}"></div>
                <div class="m-ios-handle bottom" data-m-handle="end" data-m-sid="${person.id}" data-m-bid="${b.id}"></div>`
             : '';
 
-          html += `<div data-mt-block="${person.id}|${b.id}" class="m-tt-block ${info.css} ${isBlkSel ? 'is-m-selected' : ''}" style="top:${bTop}px;height:${bh}px;${hStyle}z-index:${isBlkSel ? 28 : 10};border-left-width:3px">
+          html += `<div data-mt-block="${person.id}|${b.id}" class="m-tt-block ${info.css} ${isBlkSel ? 'is-m-selected' : ''} ${isCompactBlk ? 'is-compact-blk' : ''}" style="top:${bTop}px;height:${bh}px;${hStyle}z-index:${isBlkSel ? 28 : 10};border-left-width:3px">
             <div class="m-blk-txt w-full flex flex-col items-center justify-center overflow-hidden pointer-events-none">${inner}</div>
             ${handlesHtml}
           </div>`;
@@ -8754,8 +8778,9 @@
         const blk = person && (person.blocks || []).find(b => b.id === bid);
         if (!person || !blk) return;
 
-        // 1) Long-Press-to-Delete on ANY solid timetable block (not on resize handles)
-        if (!handleEl) {
+        // 1) Long-Press-to-Delete on work/note blocks ONLY (Lunch & Break are protected and CANNOT be long-press deleted!)
+        const isProtectedRest = blk.type === 'lunch' || blk.type === 'break';
+        if (!handleEl && !isProtectedRest) {
           cancelLongPress();
           const info = SHIFT_TYPES[blk.type] || SHIFT_TYPES.other;
           const title = blk.label || info.label;
