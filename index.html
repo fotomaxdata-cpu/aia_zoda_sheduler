@@ -6554,29 +6554,30 @@
             const durTxt = fmtDuration(ge - gs, true);
             const gStartStr = fromMin(gs);
             const gEndStr = fromMin(ge);
+            const gSpan = `${gStartStr}-${gEndStr}`;
             const isGapSel = mobileSel?.kind === 'gap' && mobileSel.staffId === person.id && mobileSel.gapStart === gStartStr && mobileSel.gapEnd === gEndStr;
             let inner = '';
             if (isZoom) {
               if (gh >= 46) {
                 inner = `<span class="text-[11px] font-extrabold leading-tight truncate w-full px-1">${escHtml(zoomTitle)}</span>
-                  <span class="text-[9.5px] font-semibold opacity-90 tabular-nums leading-tight">${gStartStr}–${gEndStr}</span>
+                  <span class="text-[9.5px] font-semibold opacity-90 tabular-nums leading-tight">${gSpan}</span>
                   <span class="text-[9px] opacity-75 leading-tight">(${durTxt})</span>`;
               } else if (gh >= 24) {
                 inner = `<span class="text-[10px] font-extrabold leading-tight truncate w-full px-1">${escHtml(zoomTitle)}</span>
-                  <span class="text-[9px] font-semibold opacity-85 tabular-nums leading-tight">${gStartStr}–${gEndStr}</span>`;
+                  <span class="text-[9px] font-semibold opacity-85 tabular-nums leading-tight">${gSpan}</span>`;
               } else {
-                inner = `<span class="text-[9px] font-bold leading-none truncate w-full px-0.5">${gStartStr}</span>`;
+                inner = `<span class="text-[8.5px] font-extrabold tabular-nums tracking-tight leading-none truncate w-full px-0.5">${escHtml(fitTitle)} ${gSpan}</span>`;
               }
             } else {
-              if (gh >= 42) {
+              if (gh >= 40) {
                 inner = `<span class="text-[9px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(fitTitle)}</span>
-                  <span class="text-[8.5px] font-semibold opacity-90 tabular-nums leading-tight">${gStartStr}</span>
-                  <span class="text-[8px] opacity-80 leading-tight">${durTxt}</span>`;
-              } else if (gh >= 22) {
-                inner = `<span class="text-[9px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(fitTitle)}</span>
-                  <span class="text-[8px] opacity-85 tabular-nums leading-tight">${durTxt}</span>`;
+                  <span class="text-[8px] font-semibold opacity-90 tabular-nums tracking-tighter leading-tight truncate w-full px-0.5">${gSpan}</span>
+                  <span class="text-[7.5px] opacity-80 leading-tight">${durTxt}</span>`;
+              } else if (gh >= 20) {
+                inner = `<span class="text-[8.5px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(fitTitle)}</span>
+                  <span class="text-[7.5px] font-semibold opacity-90 tabular-nums tracking-tighter leading-tight truncate w-full px-0.5">${gSpan}</span>`;
               } else {
-                inner = `<span class="text-[8px] tracking-tight font-bold leading-none truncate w-full">${escHtml(fitTitle)}</span>`;
+                inner = `<span class="text-[7.5px] tracking-tighter font-bold tabular-nums leading-none truncate w-full px-0.5">${escHtml(fitTitle)} ${gSpan}</span>`;
               }
             }
             const gapRing = isGapSel ? 'box-shadow:0 0 0 2px #007aff inset;' : '';
@@ -6594,11 +6595,12 @@
           const bh = Math.max(11, yOf(bEnd) - yOf(bStart) - 2);
           const durMins = toMin(b.end) - toMin(b.start);
           const durTxt = fmtDuration(durMins, true);
+          const bSpan = `${b.start}-${b.end}`;
           const info = SHIFT_TYPES[b.type] || SHIFT_TYPES.other;
           const fullTitle = b.label || info.label;
           const shortTitle = b.label
             ? (b.label === OPENING_BUFFER_LABEL ? 'Opening' : (b.label === CLOSING_BUFFER_LABEL ? 'Closing' : b.label))
-            : (b.type === 'break' ? 'Brk' : (b.type === 'lunch' ? 'Lunch' : (b.type === 'photog' ? 'Photog' : (b.type === 'sales' ? 'Sales' : '備註'))));
+            : (b.type === 'break' ? 'Break' : (b.type === 'lunch' ? 'Lunch' : (b.type === 'photog' ? 'Photog' : (b.type === 'sales' ? 'Sales' : '備註'))));
           const lay = ovLayout.get(b.id) || { col: 0, cols: 1 };
           const hStyle = lay.cols > 1
             ? `left:calc(${(lay.col / lay.cols) * 100}% + 1.5px);width:calc(${(1 / lay.cols) * 100}% - 3px);`
@@ -6609,33 +6611,28 @@
           if (isZoom) {
             if (bh >= 46) {
               inner = `<span class="text-[11px] font-extrabold leading-tight truncate w-full px-1">${escHtml(fullTitle)}</span>
-                <span class="text-[9.5px] font-semibold opacity-90 tabular-nums leading-tight">${b.start}–${b.end}</span>
+                <span class="text-[9.5px] font-semibold opacity-90 tabular-nums leading-tight">${bSpan}</span>
                 <span class="text-[9px] opacity-80 leading-tight">(${durTxt})</span>`;
             } else if (bh >= 24) {
               inner = `<span class="text-[10px] font-extrabold leading-tight truncate w-full px-1">${escHtml(fullTitle)}</span>
-                <span class="text-[9px] font-semibold opacity-85 tabular-nums leading-tight">${b.start}–${b.end}</span>`;
+                <span class="text-[9px] font-semibold opacity-85 tabular-nums leading-tight">${bSpan}</span>`;
             } else if (b.type === 'break') {
-              inner = `<span class="text-[8.5px] font-extrabold tabular-nums tracking-tight leading-none whitespace-nowrap px-0.5">Brk ${b.start}–${b.end}</span>`;
+              inner = `<span class="text-[8.5px] font-extrabold tabular-nums tracking-tight leading-none truncate w-full px-0.5">Break ${bSpan}</span>`;
             } else {
-              inner = `<span class="text-[8.5px] font-extrabold tabular-nums tracking-tight leading-none truncate w-full px-0.5">${escHtml(shortTitle)} ${b.start}</span>`;
+              inner = `<span class="text-[8.5px] font-extrabold tabular-nums tracking-tight leading-none truncate w-full px-0.5">${escHtml(shortTitle)} ${bSpan}</span>`;
             }
           } else {
             if (bh >= 40) {
               inner = `<span class="text-[9px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(shortTitle)}</span>
-                <span class="text-[8.5px] font-semibold opacity-90 tabular-nums leading-tight">${b.start}</span>
-                <span class="text-[8px] opacity-80 leading-tight">${durTxt}</span>`;
+                <span class="text-[8px] font-semibold opacity-90 tabular-nums tracking-tighter leading-tight truncate w-full px-0.5">${bSpan}</span>
+                <span class="text-[7.5px] opacity-80 leading-tight">${durTxt}</span>`;
             } else if (bh >= 20) {
-              if (b.type === 'break') {
-                inner = `<span class="text-[8.5px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">Brk</span>
-                  <span class="text-[7.5px] font-bold opacity-90 tabular-nums tracking-tighter leading-tight whitespace-nowrap">${b.start}–${b.end}</span>`;
-              } else {
-                inner = `<span class="text-[9px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(shortTitle)}</span>
-                  <span class="text-[8px] opacity-85 tabular-nums leading-tight">${b.start}</span>`;
-              }
+              inner = `<span class="text-[8.5px] tracking-tight font-extrabold leading-tight truncate w-full px-0.5">${escHtml(shortTitle)}</span>
+                <span class="text-[7.5px] font-semibold opacity-90 tabular-nums tracking-tighter leading-tight truncate w-full px-0.5">${bSpan}</span>`;
             } else if (b.type === 'break') {
-              inner = `<span class="text-[7.5px] tracking-tighter font-extrabold tabular-nums leading-none whitespace-nowrap">${b.start}–${b.end}</span>`;
+              inner = `<span class="text-[7.5px] tracking-tight font-extrabold tabular-nums leading-none truncate w-full px-0.5">Break ${bSpan}</span>`;
             } else {
-              inner = `<span class="text-[8px] tracking-tight font-extrabold leading-none truncate w-full px-0.5">${escHtml(shortTitle)}</span>`;
+              inner = `<span class="text-[7.5px] tracking-tight font-extrabold tabular-nums leading-none truncate w-full px-0.5">${escHtml(shortTitle)} ${bSpan}</span>`;
             }
           }
           const isCompactBlk = bh < 24;
