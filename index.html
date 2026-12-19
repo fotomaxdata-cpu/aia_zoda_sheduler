@@ -498,25 +498,31 @@
       transform: translateY(-1px);
     }
 
-    /* Live Interactive Mobile Portrait Timetable */
+    /* Live Interactive Mobile Portrait Timetable (Excel-style Freeze Left Time Axis & Right P/S Coverage) */
     .m-tt-scroll {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       background: #ffffff;
     }
     .m-tt-sticky-left {
-      position: sticky;
+      position: -webkit-sticky !important;
+      position: sticky !important;
       left: 0;
-      z-index: 18;
+      z-index: 30;
       background: #f8fafc;
-      box-shadow: 1px 0 0 #e2e8f0;
+      box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06), 1px 0 0 #cbd5e1;
     }
     .m-tt-sticky-right {
-      position: sticky;
+      position: -webkit-sticky !important;
+      position: sticky !important;
       right: 0;
-      z-index: 18;
-      background: #f8fafc;
-      box-shadow: -1px 0 0 #e2e8f0;
+      z-index: 30;
+      background: #ffffff;
+      box-shadow: -3px 0 8px rgba(15, 23, 42, 0.09), -1px 0 0 #cbd5e1;
+    }
+    .m-tt-sticky-hdr {
+      z-index: 36 !important;
+      background: #f8fafc !important;
     }
     .m-tt-block {
       position: absolute;
@@ -3586,8 +3592,8 @@
         </div>`;
       }
 
-      // Coverage column header
-      html += `<div class="w-24 shrink-0 px-1.5 py-2 text-center bg-[var(--background,#f1f5f9)] flex flex-col items-center justify-center">
+      // Coverage column header (Excel-style frozen on right edge)
+      html += `<div class="m-tt-sticky-right m-tt-sticky-hdr w-24 shrink-0 px-1.5 py-2 text-center bg-[var(--background,#f1f5f9)] flex flex-col items-center justify-center">
         <span class="text-xs font-bold text-[var(--foreground,#0f172a)]">人手覆蓋</span>
         <div class="flex items-center gap-1.5 mt-1 text-[11px] font-semibold">
           <span class="text-[#2563eb]">P≥${state.minPhotog}</span>
@@ -3605,8 +3611,8 @@
         <span id="v-guide-label" class="absolute -top-2.5 left-1 px-1.5 py-0.5 rounded bg-[#ef4444] text-white text-[10px] font-bold tabular-nums shadow"></span>
       </div>`;
 
-      // Left Time Axis Column
-      html += `<div class="w-16 shrink-0 relative border-r border-[var(--border,#e2e8f0)] bg-[var(--background,#f8fafc)]/70">`;
+      // Left Time Axis Column (frozen on left edge)
+      html += `<div class="m-tt-sticky-left w-16 shrink-0 border-r border-[var(--border,#e2e8f0)] bg-[var(--background,#f8fafc)]">`;
       for (let h = state.startHour; h <= state.endHour; h++) {
         const top = yOf(h * 60);
         const isLast = h === state.endHour;
@@ -3727,8 +3733,8 @@
         html += `</div>`;
       }
 
-      // Right Coverage Column (per 15-min slot)
-      html += `<div class="w-24 shrink-0 relative bg-[var(--background,#f8fafc)]/60">`;
+      // Right Coverage Column (per 15-min slot, Excel-style frozen on right edge)
+      html += `<div class="m-tt-sticky-right w-24 shrink-0 bg-white">`;
       for (const sl of slots) {
         const top = yOf(sl.t);
         const pBg = !sl.active ? 'transparent' : (sl.lowPhotog ? 'rgba(239,68,68,0.2)' : 'rgba(37,99,235,0.12)');
@@ -6255,7 +6261,7 @@
       const duty = getDutyRange(person);
       const dayOp = getDayOpSchedule();
 
-      // Case 1: ✨ 備註 (6 exact choices!)
+      // Case 1: ✨ 備註 (6 exact choices! One-shot: resets mobileBrush immediately after placing)
       if (role === 'other') {
         const preset = mobileNotePreset || OPENING_BUFFER_LABEL;
 
@@ -6277,6 +6283,7 @@
           mergeAdjacentSameType(person);
           const surv = findSurvivingBlock(person, nb.id, sM, eM, 'other');
           mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+          mobileBrush = 'select';
           saveState();
           renderAll();
           showToast(`已放 ${person.name} 最頂 30m：${fromMin(sM)}–${fromMin(eM)} ${OPENING_BUFFER_LABEL}`);
@@ -6301,6 +6308,7 @@
           mergeAdjacentSameType(person);
           const surv = findSurvivingBlock(person, nb.id, sM, eM, 'other');
           mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+          mobileBrush = 'select';
           saveState();
           renderAll();
           showToast(`已放 ${person.name} 最底 30m：${fromMin(sM)}–${fromMin(eM)} ${CLOSING_BUFFER_LABEL}`);
@@ -6330,13 +6338,14 @@
         mergeAdjacentSameType(person);
         const surv = findSurvivingBlock(person, nb.id, sM, eM, blkType);
         mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+        mobileBrush = 'select';
         saveState();
         renderAll();
         showToast(`已放 ${person.name} ${blkLabel} ${fromMin(sM)}–${fromMin(eM)}（拖藍點可調長短）`);
         return;
       }
 
-      // Case 2: 📷 Photog / 💬 Sales
+      // Case 2: 📷 Photog / 💬 Sales (One-shot: resets mobileBrush immediately after placing)
       const info = SHIFT_TYPES[role] || SHIFT_TYPES.photog;
       const otherRoleBlocks = (person.blocks || []).filter(b => b.type !== 'lunch' && b.type !== 'break');
 
@@ -6354,6 +6363,7 @@
             }
             mergeAdjacentSameType(person);
             mobileSel = null;
+            mobileBrush = 'select';
             saveState();
             renderAll();
             showToast(`已填滿 ${person.name} 整個空 duty 時段 → ${info.label}`);
@@ -6371,6 +6381,7 @@
           mergeAdjacentSameType(person);
           const surv = findSurvivingBlock(person, nb.id, gS, gE, role);
           mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+          mobileBrush = 'select';
           saveState();
           renderAll();
           showToast(`已填滿 ${person.name} ${opts.hitGapStart}–${opts.hitGapEnd} ${info.label}`);
@@ -6388,6 +6399,7 @@
       mergeAdjacentSameType(person);
       const surv = findSurvivingBlock(person, nb.id, sM, eM, role);
       mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+      mobileBrush = 'select';
       saveState();
       renderAll();
       showToast(`已放 ${person.name} ${info.label} ${fromMin(sM)}–${fromMin(eM)}（拖藍點調長短 · 長按可刪）`);
@@ -6538,20 +6550,20 @@
         } else if (mobileBrush === 'other') {
           const nLbl = mobileNotePreset === '__custom__' ? (mobileCustomNoteText || '自訂輸入') : mobileNotePreset;
           const extra = mobileNotePreset === OPENING_BUFFER_LABEL
-            ? '（點同事即放最頂 30m）'
-            : (mobileNotePreset === CLOSING_BUFFER_LABEL ? '（點同事即放最底 30m）' : '（點時間表即放）');
+            ? '（點同事放最頂 30m）'
+            : (mobileNotePreset === CLOSING_BUFFER_LABEL ? '（點同事放最底 30m）' : '（點時間表即放）');
           guideBar.className = 'px-3 py-1 bg-[#f5f3ff] border-t border-[#c4b5fd] text-[10.5px] font-bold text-[#5b21b6] flex items-center justify-between gap-2';
-          guideText.innerHTML = `✨ 備註：<b>${escHtml(nLbl)}</b>${extra} · 長按格仔可刪除`;
+          guideText.innerHTML = `✨ 備註：<b>${escHtml(nLbl)}</b>${extra} · 放完自動取消`;
         } else if (mobileBrush === 'photog' || mobileBrush === 'sales') {
           const bName = mobileBrush === 'photog' ? '📷 Photog' : '💬 Sales';
           guideBar.className = 'px-3 py-1 bg-[#ecfdf5] border-t border-[#6ee7b7] text-[10.5px] font-bold text-[#047857] flex items-center justify-between gap-2';
-          guideText.innerHTML = `🎨 <b>${bName}</b>：點空 duty 食晒全段 · 疊喺其他崗位預設 1h · 長按可刪`;
+          guideText.innerHTML = `🎨 已揀 <b>${bName}</b>：點時間表放 1 次（放完自動取消，防誤加）`;
         } else if (mobileSel?.kind === 'block') {
           guideBar.className = 'px-3 py-1 bg-[#eff6ff] border-t border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] flex items-center justify-between gap-2';
           guideText.innerHTML = '🔵 <b>拖藍點</b>拉長短 · <b>拖格仔</b>上下移 · <b>長按格仔</b>即刪除';
         } else {
           guideBar.className = 'px-3 py-1 bg-[#eff6ff]/90 border-t border-[#dbeafe] text-[10.5px] font-semibold text-[#1e40af] flex items-center justify-between gap-2';
-          guideText.innerHTML = '👆 點格仔拖拉 · <b>長按格仔</b>即刪除 · 下面揀 Photog/Sales/備註';
+          guideText.innerHTML = '點格仔可拖拉調時段 · <b>長按</b>即刪除 · 按下方按鈕單次加入';
         }
       }
     }
@@ -6659,8 +6671,8 @@
       html += `<div style="min-width:${timeColW + covColW + all.length * minStaffW}px">`;
 
       // Sticky Staff Header Row (Tap ANY colleague header -> All-in-One Bottom Setup Dock!)
-      html += `<div class="flex border-b border-[#cbd5e1] bg-[#f8fafc] sticky top-0 z-20">`;
-      html += `<div class="m-tt-sticky-left shrink-0 flex items-center justify-center text-[9.5px] font-bold text-[#64748b] py-1.5" style="width:${timeColW}px">時段</div>`;
+      html += `<div class="flex border-b border-[#cbd5e1] bg-[#f8fafc] sticky top-0 z-30">`;
+      html += `<div class="m-tt-sticky-left m-tt-sticky-hdr shrink-0 flex items-center justify-center text-[9.5px] font-bold text-[#64748b] py-1.5" style="width:${timeColW}px">時段</div>`;
 
       for (const person of all) {
         const isIC = person.group === 'ic';
@@ -6684,7 +6696,7 @@
         </button>`;
       }
 
-      html += `<div class="m-tt-sticky-right shrink-0 flex flex-col items-center justify-center text-[8.5px] font-extrabold py-1" style="width:${covColW}px">
+      html += `<div class="m-tt-sticky-right m-tt-sticky-hdr shrink-0 flex flex-col items-center justify-center text-[8.5px] font-extrabold py-1" style="width:${covColW}px">
         <span class="text-[#1d4ed8] leading-tight">P</span>
         <span class="text-[#047857] leading-tight">S</span>
       </div>`;
@@ -6693,8 +6705,8 @@
       // Main Timetable Grid Body
       html += `<div class="flex relative" style="height:${gridH}px" data-mt-grid-px15="${PX15}" data-mt-start-m="${startM}">`;
 
-      // Left Sticky Time Axis
-      html += `<div class="m-tt-sticky-left shrink-0 relative" style="width:${timeColW}px">`;
+      // Left Sticky Time Axis (Excel-style frozen on left edge)
+      html += `<div class="m-tt-sticky-left shrink-0" style="width:${timeColW}px">`;
       for (let h = state.startHour; h <= state.endHour; h++) {
         const top = yOf(h * 60);
         const isLast = h === state.endHour;
@@ -6833,8 +6845,8 @@
         html += `</div>`;
       }
 
-      // Right Sticky Live Coverage Column
-      html += `<div class="m-tt-sticky-right shrink-0 relative" style="width:${covColW}px">`;
+      // Right Sticky Live Coverage Column (Excel-style frozen on right edge!)
+      html += `<div class="m-tt-sticky-right shrink-0" style="width:${covColW}px">`;
       for (const sl of cov.slots) {
         const top = yOf(sl.t);
         const pBg = !sl.active ? 'transparent' : (sl.lowPhotog ? 'rgba(239,68,68,0.24)' : 'rgba(37,99,235,0.1)');
@@ -6979,9 +6991,8 @@
         }
       }
 
-      // Mode 2 (圖2 — Permanent Main Dock): 👆拖拉 + 📷Photog + 💬Sales + ✨備註 (with 6 exact choices!) + Export Strip
+      // Mode 2 (圖2 — Permanent 3-Button One-Shot Dock): 📷Photog + 💬Sales + ✨備註 (tap once -> place once -> auto-reset!)
       const brushes = [
-        { id: 'select', label: '👆 拖拉', actStyle: 'background:#0f172a;color:#ffffff;border-color:#0f172a;' },
         { id: 'photog', label: '📷 Photog', actStyle: 'background:#dbeafe;color:#1e3a8a;border-color:#2563eb;' },
         { id: 'sales', label: '💬 Sales', actStyle: 'background:#d1fae5;color:#065f46;border-color:#059669;' },
         { id: 'other', label: '✨ 備註', actStyle: 'background:#ede9fe;color:#4c1d95;border-color:#7c3aed;' }
@@ -7010,7 +7021,7 @@
 
       dock.innerHTML = `<div class="max-w-[560px] mx-auto space-y-1.5">
         ${noteBarHtml}
-        ${all.length > 0 ? `<div class="grid grid-cols-4 gap-1.5">${brushHtml}</div>` : ''}
+        ${all.length > 0 ? `<div class="grid grid-cols-3 gap-1.5">${brushHtml}</div>` : ''}
         <div class="grid grid-cols-3 gap-1.5">
           <button type="button" data-md-nav="preview" class="h-9 px-2 rounded-xl bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer">
             <span>✨</span><span>預覽／設定</span>
@@ -8370,7 +8381,8 @@
 
         const brushBtn = e.target.closest('[data-md-brush]');
         if (brushBtn) {
-          mobileBrush = brushBtn.dataset.mdBrush;
+          const nextBrush = brushBtn.dataset.mdBrush;
+          mobileBrush = (mobileBrush === nextBrush) ? 'select' : nextBrush;
           if (mobileSel?.kind === 'person') mobileSel = null;
           renderMobileUI();
           return;
