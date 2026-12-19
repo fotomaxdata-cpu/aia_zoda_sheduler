@@ -3634,10 +3634,12 @@
         const isIC = person.group === 'ic';
         html += `<div class="flex-1 min-w-[126px] relative border-r border-[var(--border,#e2e8f0)] cursor-crosshair ${isIC ? 'bg-[#4f46e5]/[0.03]' : ''}" data-lane-staff="${person.id}" data-lane-axis="y">`;
 
-        // Horizontal gridlines
+        // Horizontal gridlines (solid :00, dashed every 15 mins: :15, :30, :45)
         for (let h = state.startHour; h < state.endHour; h++) {
-          html += `<div class="absolute left-0 right-0 border-t border-[var(--border,#e2e8f0)] pointer-events-none" style="top:${yOf(h * 60)}px"></div>`;
-          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[var(--border,#e2e8f0)]/55 pointer-events-none" style="top:${yOf(h * 60 + 30)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-[#cbd5e1] pointer-events-none" style="top:${yOf(h * 60)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#e2e8f0]/80 pointer-events-none" style="top:${yOf(h * 60 + 15)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#cbd5e1]/80 pointer-events-none" style="top:${yOf(h * 60 + 30)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#e2e8f0]/80 pointer-events-none" style="top:${yOf(h * 60 + 45)}px"></div>`;
         }
 
         // Locked per-gap diagonal pastel cards inside transparent duty wrapper
@@ -3853,10 +3855,12 @@
         // Right timeline lane
         row += `<div class="flex-1 relative h-[68px] cursor-crosshair" data-lane-staff="${person.id}" data-lane-axis="x">`;
 
-        // Grid lines
+        // Grid lines (solid :00, dashed every 15 mins: :15, :30, :45)
         for (let h = state.startHour; h < state.endHour; h++) {
-          row += `<div class="absolute top-0 bottom-0 border-l border-[var(--border)]/60 pointer-events-none" style="left:${pct(h * 60)}%"></div>`;
-          row += `<div class="absolute top-0 bottom-0 border-l border-dashed border-[var(--border)]/35 pointer-events-none" style="left:${pct(h * 60 + 30)}%"></div>`;
+          row += `<div class="absolute top-0 bottom-0 border-l border-[#cbd5e1]/80 pointer-events-none" style="left:${pct(h * 60)}%"></div>`;
+          row += `<div class="absolute top-0 bottom-0 border-l border-dashed border-[#e2e8f0]/75 pointer-events-none" style="left:${pct(h * 60 + 15)}%"></div>`;
+          row += `<div class="absolute top-0 bottom-0 border-l border-dashed border-[#cbd5e1]/70 pointer-events-none" style="left:${pct(h * 60 + 30)}%"></div>`;
+          row += `<div class="absolute top-0 bottom-0 border-l border-dashed border-[#e2e8f0]/75 pointer-events-none" style="left:${pct(h * 60 + 45)}%"></div>`;
         }
 
         // Locked per-gap diagonal pastel cards inside transparent duty wrapper
@@ -5101,8 +5105,8 @@
         const isLast = h === endHourEff;
 
         if (h > startHourEff && !isLast) {
-          ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(PAD, hy);
           ctx.lineTo(PAD + CONTENT_W, hy);
@@ -5115,17 +5119,21 @@
         ctx.fillText(`${String(h).padStart(2, '0')}:00`, PAD + TIME_W - 12, isLast ? hy - 14 : hy + 16);
 
         if (!isLast) {
-          const halfY = yOf(h * 60 + 30);
-          ctx.save();
-          ctx.setLineDash([4, 6]);
-          ctx.strokeStyle = '#f1f5f9';
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.moveTo(PAD + TIME_W, halfY);
-          ctx.lineTo(PAD + CONTENT_W, halfY);
-          ctx.stroke();
-          ctx.restore();
+          for (const qm of [15, 30, 45]) {
+            const qy = yOf(h * 60 + qm);
+            const isHalf = qm === 30;
+            ctx.save();
+            ctx.setLineDash(isHalf ? [5, 5] : [3, 5]);
+            ctx.strokeStyle = isHalf ? '#d5dee8' : '#e6ecf2';
+            ctx.lineWidth = isHalf ? 1.25 : 1.05;
+            ctx.beginPath();
+            ctx.moveTo(PAD + TIME_W, qy);
+            ctx.lineTo(PAD + CONTENT_W, qy);
+            ctx.stroke();
+            ctx.restore();
+          }
 
+          const halfY = yOf(h * 60 + 30);
           ctx.fillStyle = '#94a3b8';
           ctx.font = `600 15px ${FONT}`;
           ctx.fillText(':30', PAD + TIME_W - 12, halfY + 13);
@@ -5357,23 +5365,26 @@
         ctx.fillText(`${String(h).padStart(2, '0')}:00`, labelX, y + axisH / 2);
 
         if (h < endHourEff) {
-          ctx.strokeStyle = '#e2e8f0';
+          ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(hx, y + axisH);
           ctx.lineTo(hx, y + ganttH);
           ctx.stroke();
 
-          const halfX = xOf(h * 60 + 30);
-          ctx.save();
-          ctx.setLineDash([4, 6]);
-          ctx.strokeStyle = '#f1f5f9';
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.moveTo(halfX, y + axisH);
-          ctx.lineTo(halfX, y + ganttH);
-          ctx.stroke();
-          ctx.restore();
+          for (const qm of [15, 30, 45]) {
+            const qx = xOf(h * 60 + qm);
+            const isHalf = qm === 30;
+            ctx.save();
+            ctx.setLineDash(isHalf ? [5, 5] : [3, 5]);
+            ctx.strokeStyle = isHalf ? '#d5dee8' : '#e6ecf2';
+            ctx.lineWidth = isHalf ? 1.25 : 1.05;
+            ctx.beginPath();
+            ctx.moveTo(qx, y + axisH);
+            ctx.lineTo(qx, y + ganttH);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
       }
       ctx.textAlign = 'left';
@@ -5394,23 +5405,26 @@
 
         for (let h = startHourEff; h < endHourEff; h++) {
           const hx = xOf(h * 60);
-          ctx.strokeStyle = '#e2e8f0';
+          ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1.3;
           ctx.beginPath();
           ctx.moveTo(hx, ry);
           ctx.lineTo(hx, ry + rowH);
           ctx.stroke();
 
-          const halfX = xOf(h * 60 + 30);
-          ctx.save();
-          ctx.setLineDash([4, 6]);
-          ctx.strokeStyle = '#f1f5f9';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(halfX, ry);
-          ctx.lineTo(halfX, ry + rowH);
-          ctx.stroke();
-          ctx.restore();
+          for (const qm of [15, 30, 45]) {
+            const qx = xOf(h * 60 + qm);
+            const isHalf = qm === 30;
+            ctx.save();
+            ctx.setLineDash(isHalf ? [5, 5] : [3, 5]);
+            ctx.strokeStyle = isHalf ? '#d5dee8' : '#e6ecf2';
+            ctx.lineWidth = isHalf ? 1.2 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(qx, ry);
+            ctx.lineTo(qx, ry + rowH);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
 
         ctx.strokeStyle = isIC && idx === ics.length - 1 ? theme.icStripe : '#e2e8f0';
@@ -6525,10 +6539,12 @@
 
         html += `<div class="flex-1 relative border-r border-[#e2e8f0] ${isIC ? 'bg-[#4f46e5]/[0.025]' : ''} ${isColSelected ? 'bg-[#2563eb]/[0.045]' : ''}" style="min-width:${minStaffW}px" data-mt-lane="${person.id}" data-mt-blank="${isBlankCol ? '1' : '0'}">`;
 
-        // Hour & half-hour gridlines
+        // Hour & 15-min dashed gridlines (solid :00, dashed :15 / :30 / :45)
         for (let h = state.startHour; h < state.endHour; h++) {
-          html += `<div class="absolute left-0 right-0 border-t border-[#e2e8f0] pointer-events-none" style="top:${yOf(h * 60)}px"></div>`;
-          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#e2e8f0]/60 pointer-events-none" style="top:${yOf(h * 60 + 30)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-[#cbd5e1] pointer-events-none" style="top:${yOf(h * 60)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#e2e8f0]/80 pointer-events-none" style="top:${yOf(h * 60 + 15)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#cbd5e1]/80 pointer-events-none" style="top:${yOf(h * 60 + 30)}px"></div>`;
+          html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#e2e8f0]/80 pointer-events-none" style="top:${yOf(h * 60 + 45)}px"></div>`;
         }
 
         // Inviting 1-tap prompt card when colleague has no shift time yet
