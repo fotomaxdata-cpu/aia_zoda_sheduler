@@ -529,11 +529,19 @@
       overflow: hidden;
       cursor: pointer;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       touch-action: manipulation;
-      transition: filter 0.1s ease, box-shadow 0.12s ease;
+      transition: filter 0.1s ease, box-shadow 0.12s ease, transform 0.12s ease;
     }
     .m-tt-block:active {
       filter: brightness(0.95);
+    }
+    .m-tt-block.is-m-longpress {
+      transform: scale(0.94);
+      box-shadow: 0 0 0 2.5px #ef4444, 0 8px 20px rgba(239, 68, 68, 0.32) !important;
+      filter: brightness(0.92);
+      z-index: 35 !important;
     }
     /* Apple iOS Calendar Direct Selection State + Tactile Circular Handles */
     .m-tt-block.is-m-selected {
@@ -1583,8 +1591,26 @@
     const MAX_HISTORY = 40;
     let suppressNextClick = false;
 
+    let pendingRestShiftNotes = [];
+
+    function queueLunchShiftNotice(note) {
+      pendingRestShiftNotes.push(note);
+      if (pendingRestShiftNotes.length === 1) {
+        queueMicrotask(() => {
+          if (pendingRestShiftNotes.length > 0) {
+            const msg = pendingRestShiftNotes.join(' · ');
+            pendingRestShiftNotes = [];
+            showToast(msg);
+          }
+        });
+      }
+    }
+
     // Auto-carve / auto-split overlapping blocks so inserting e.g. Sales 14:30-15:30 on top of
     // Photog 10:30-23:00 cleanly splits Photog into 10:30-14:30 + 15:30-23:00 with zero overlap!
+    // PROTECTED LUNCH & BREAK RULE: Both Lunch (1h / 1h15m) and Break (30m / 15m) have fixed durations
+    // and can NEVER be eaten, shrunk, or split by any other block — if overlapped, they automatically
+    // defer intact to the next free slot!
     function carveOverlappingBlocks(person, activeBlock) {
       if (!smartMagnetic || !person || !activeBlock) return 0;
       const aS = toMin(activeBlock.start);
@@ -1592,6 +1618,7 @@
       if (aE <= aS) return 0;
 
       const nextBlocks = [];
+      const deferredRestBlocks = [];
       let carvedCount = 0;
 
       for (const b of person.blocks) {
@@ -1606,6 +1633,11 @@
           continue;
         }
         carvedCount++;
+        // Protect BOTH Lunch and Break from being eaten, shrunk, or split by any other block!
+        if (b.type === 'lunch' || b.type === 'break') {
+          deferredRestBlocks.push(b);
+          continue;
+        }
         if (bS < aS && bE > aE) {
           nextBlocks.push({ ...b, end: fromMin(aS) });
           nextBlocks.push({
@@ -1622,6 +1654,100 @@
         }
       }
       person.blocks = nextBlocks;
+
+      // Auto-defer any displaced Lunch / Break block intact (Lunch first since it needs a wider slot, avoiding other Lunch/Break/buffer blocks!)
+      if (deferredRestBlocks.length > 0) {
+        deferredRestBlocks.sort((x, y) => {
+          const prio = b => (b.type === 'lunch' ? 0 : 1);
+          return prio(x) - prio(y) || toMin(x.start) - toMin(y.start);
+        });
+
+        const duty = getDutyRange(person);
+        const dutyS = duty.start ? toMin(duty.start) : state.startHour * 60;
+        const dutyE = duty.end ? toMin(duty.end) : state.endHour * 60;
+        const hardS = Math.min(dutyS, state.startHour * 60);
+        const hardE = Math.max(dutyE, state.endHour * 60);
+
+        for (const restBlk of deferredRestBlocks) {
+          const dur = Math.max(15, toMin(restBlk.end) - toMin(restBlk.start));
+          const isProtectedObstacle = (ob) => {
+            if (ob.id === activeBlock.id) return true;
+            if (ob.type === 'lunch' || ob.type === 'break') return true;
+            if (ob.type === 'other') {
+              const lbl = (ob.label || '').toLowerCase();
+              if (lbl === OPENING_BUFFER_LABEL || lbl === CLOSING_BUFFER_LABEL) return true;
+            }
+            return false;
+          };
+          const overlapsProtected = (s, e) => person.blocks.some(ob =>
+            isProtectedObstacle(ob) && toMin(ob.start) < e && toMin(ob.end) > s
+          );
+          const overlapsActiveOrRest = (s, e) => person.blocks.some(ob =>
+            (ob.id === activeBlock.id || ob.type === 'lunch' || ob.type === 'break') && toMin(ob.start) < e && toMin(ob.end) > s
+          );
+
+          let bestS = null;
+          // 1) Defer forward inside colleague's working shift (most natural 順延!)
+          for (let t = aE; t + dur <= dutyE; t += 15) {
+            if (!overlapsProtected(t, t + dur)) { bestS = t; break; }
+          }
+          // 2) If no room after activeBlock inside shift, place right before activeBlock inside shift
+          if (bestS === null) {
+            for (let t = aS - dur; t >= dutyS; t -= 15) {
+              if (!overlapsProtected(t, t + dur)) { bestS = t; break; }
+            }
+          }
+          // 3) Relaxed forward across full timeline (only avoiding activeBlock & other lunch/break)
+          if (bestS === null) {
+            for (let t = aE; t + dur <= hardE; t += 15) {
+              if (!overlapsActiveOrRest(t, t + dur)) { bestS = t; break; }
+            }
+          }
+          // 4) Relaxed backward across full timeline
+          if (bestS === null) {
+            for (let t = aS - dur; t >= hardS; t -= 15) {
+              if (!overlapsActiveOrRest(t, t + dur)) { bestS = t; break; }
+            }
+          }
+          if (bestS === null) {
+            bestS = Math.max(hardS, Math.min(hardE - dur, aE));
+          }
+
+          const newS = bestS;
+          const newE = bestS + dur;
+          restBlk.start = fromMin(newS);
+          restBlk.end = fromMin(newE);
+
+          // Carve any normal non-active blocks at the deferred Lunch/Break's new slot (never touch activeBlock, lunch, or break!)
+          const postRestBlocks = [];
+          for (const ob of person.blocks) {
+            if (ob.id === activeBlock.id || ob.type === 'lunch' || ob.type === 'break') {
+              postRestBlocks.push(ob);
+              continue;
+            }
+            const oS = toMin(ob.start);
+            const oE = toMin(ob.end);
+            if (oE <= newS || oS >= newE) {
+              postRestBlocks.push(ob);
+              continue;
+            }
+            if (oS < newS && oE > newE) {
+              postRestBlocks.push({ ...ob, end: fromMin(newS) });
+              postRestBlocks.push({ id: uid('b'), start: fromMin(newE), end: ob.end, type: ob.type, label: ob.label });
+            } else if (oS < newS && oE <= newE) {
+              postRestBlocks.push({ ...ob, end: fromMin(newS) });
+            } else if (oS >= newS && oE > newE) {
+              postRestBlocks.push({ ...ob, start: fromMin(newE) });
+            }
+          }
+          postRestBlocks.push(restBlk);
+          person.blocks = postRestBlocks;
+          const restIcon = restBlk.type === 'lunch' ? '🍱' : '☕';
+          const restName = restBlk.type === 'lunch' ? 'Lunch' : 'Break';
+          queueLunchShiftNotice(`${restIcon} ${person.name} ${restName} 保留 ${fmtDuration(dur, true)}，已順延至 ${restBlk.start}–${restBlk.end}`);
+        }
+      }
+
       return carvedCount;
     }
 
@@ -1729,11 +1855,11 @@
           newS = Math.max(minBound, newE - targetDur);
         }
         if (newE < oldE) {
-          const rightAdj = person.blocks.find(b => b.id !== blk.id && toMin(b.start) === oldE);
+          const rightAdj = person.blocks.find(b => b.id !== blk.id && b.type !== 'lunch' && b.type !== 'break' && toMin(b.start) === oldE);
           if (rightAdj) rightAdj.start = fromMin(newE);
         }
         if (newS > oldS) {
-          const leftAdj = person.blocks.find(b => b.id !== blk.id && toMin(b.end) === oldS);
+          const leftAdj = person.blocks.find(b => b.id !== blk.id && b.type !== 'lunch' && b.type !== 'break' && toMin(b.end) === oldS);
           if (leftAdj) leftAdj.end = fromMin(newS);
         }
         blk.start = fromMin(newS);
@@ -2969,11 +3095,16 @@
     }
 
     function showToast(msg) {
+      let text = msg;
+      if (pendingLunchShiftNote && text !== pendingLunchShiftNote) {
+        text = `${msg} · ${pendingLunchShiftNote}`;
+        pendingLunchShiftNote = '';
+      }
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      el.textContent = text;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
     function escHtml(str) {
@@ -5988,8 +6119,10 @@
       return window.innerWidth <= 820 ? 'mobile' : 'desktop';
     })();
     let mobileZoomMode = 'fit'; // 'fit' (全景睇晒) | 'zoom' (大格易撳 92px/col)
-    let mobileBrush = 'select'; // 'select' | 'photog' | 'sales' | 'lunch' | 'break' | 'other'
-    let mobileSel = null; // null | { kind:'block', staffId, blockId, noteOpen } | { kind:'gap', staffId, gapStart, gapEnd, tapMin } | { kind:'person', staffId }
+    let mobileBrush = 'select'; // 'select' | 'photog' | 'sales' | 'other'
+    let mobileNotePreset = OPENING_BUFFER_LABEL; // 'opening setup' | 'closing / pack up' | 'photog-support break' | 'sales training' | 'camera training' | '__custom__'
+    let mobileCustomNoteText = '';
+    let mobileSel = null; // null | { kind:'block', staffId, blockId } | { kind:'person', staffId, namePickOpen, addCrewOpen, manageCrew }
     let mobileCoverSheetTime = null;
     let mobileExportSheetOpen = false;
     let suppressMobileClick = false;
@@ -6089,10 +6222,12 @@
       return surviving;
     }
 
-    function mobileDeleteBlock(person, blockId) {
+    function mobileDeleteBlock(person, blockId, reasonPrefix = '已刪除') {
       if (!person || !blockId) return;
       const targetBlk = person.blocks.find(b => b.id === blockId);
       if (!targetBlk) return;
+      const info = SHIFT_TYPES[targetBlk.type] || SHIFT_TYPES.other;
+      const title = targetBlk.label || info.label;
       pushHistory();
       person.blocks = person.blocks.filter(b => b.id !== blockId);
       healVacatedSlot(person, toMin(targetBlk.start), toMin(targetBlk.end), null, 0);
@@ -6102,83 +6237,160 @@
       }
       saveState();
       renderAll();
-      showToast(`已刪除 ${person.name} 時段（底更已還原）`);
+      showToast(`🗑 ${reasonPrefix} ${person.name} · ${title} ${targetBlk.start}–${targetBlk.end}（可按 ↶ 復原）`);
     }
 
-    function mobilePaintAt(staffId, tappedMin, roleOverride = null, durOverride = null) {
+    // Smart Tap-to-Paint on Mobile Timetable (keeps 圖2 permanently visible — NO 圖1 popup bar!):
+    // - Photog / Sales on empty duty: fills ALL uncovered duty gaps (when no other role blocks exist besides lunch/break) OR the full tapped duty gap!
+    // - Photog / Sales on top of an existing role block: drops a 1h preset cleanly carving overlaps (Lunch stays protected!).
+    // - 備註 (6 options): opening setup -> top 30m of duty; closing / pack up -> bottom 30m of duty; others -> 30m at tapped time with blue drag handles!
+    function mobilePaintAt(staffId, tappedMin, opts = {}) {
       const person = state.staff.find(s => s.id === staffId);
       if (!person) return;
-      const role = roleOverride || mobileBrush;
+      const role = mobileBrush;
       if (!role || role === 'select') return;
       const startBound = state.startHour * 60;
       const endBound = state.endHour * 60;
       const snappedM = Math.max(startBound, Math.min(endBound - 15, Math.floor(tappedMin / 15) * 15));
+      const duty = getDutyRange(person);
+      const dayOp = getDayOpSchedule();
 
-      if (role === 'lunch') {
-        let mode = person.lunchMode || 'bring';
-        if (mode === 'none') {
-          mode = 'bring';
-          person.lunchMode = 'bring';
-        }
-        const dur = mode === 'out' ? 75 : 60;
-        const sM = Math.max(startBound, Math.min(endBound - dur, snappedM));
-        const existingLunch = (person.blocks || []).find(b => b.type === 'lunch');
-        if (existingLunch) {
-          mobileMoveBlockStart(person, existingLunch, sM);
-          showToast(`🍱 ${person.name} Lunch → ${fromMin(sM)}–${fromMin(sM + dur)}`);
+      // Case 1: ✨ 備註 (6 exact choices!)
+      if (role === 'other') {
+        const preset = mobileNotePreset || OPENING_BUFFER_LABEL;
+
+        // opening setup -> automatically snap to TOP 30 mins of this colleague's duty!
+        if (preset === OPENING_BUFFER_LABEL) {
+          let sM, eM;
+          if (duty.start && duty.end) {
+            sM = toMin(duty.start);
+            eM = Math.min(toMin(duty.end), sM + 30);
+          } else {
+            sM = toMin(dayOp.openStart);
+            eM = toMin(dayOp.openEnd);
+          }
+          if (eM <= sM) eM = sM + 30;
+          pushHistory();
+          const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(eM), type: 'other', label: OPENING_BUFFER_LABEL };
+          person.blocks.push(nb);
+          carveOverlappingBlocks(person, nb);
+          mergeAdjacentSameType(person);
+          const surv = findSurvivingBlock(person, nb.id, sM, eM, 'other');
+          mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+          saveState();
+          renderAll();
+          showToast(`已放 ${person.name} 最頂 30m：${fromMin(sM)}–${fromMin(eM)} ${OPENING_BUFFER_LABEL}`);
           return;
         }
+
+        // closing / pack up -> automatically snap to BOTTOM 30 mins of this colleague's duty!
+        if (preset === CLOSING_BUFFER_LABEL) {
+          let sM, eM;
+          if (duty.start && duty.end) {
+            eM = toMin(duty.end);
+            sM = Math.max(toMin(duty.start), eM - 30);
+          } else {
+            sM = toMin(dayOp.closeStart);
+            eM = toMin(dayOp.closeEnd);
+          }
+          if (eM <= sM) sM = Math.max(startBound, eM - 30);
+          pushHistory();
+          const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(eM), type: 'other', label: CLOSING_BUFFER_LABEL };
+          person.blocks.push(nb);
+          carveOverlappingBlocks(person, nb);
+          mergeAdjacentSameType(person);
+          const surv = findSurvivingBlock(person, nb.id, sM, eM, 'other');
+          mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+          saveState();
+          renderAll();
+          showToast(`已放 ${person.name} 最底 30m：${fromMin(sM)}–${fromMin(eM)} ${CLOSING_BUFFER_LABEL}`);
+          return;
+        }
+
+        // Custom text or training / support break presets -> 30m at tapped time with blue drag handles!
+        let blkType = 'other';
+        let blkLabel = preset;
+        if (preset === 'photog-support break') {
+          blkType = 'photog';
+          blkLabel = 'photog-support break';
+        } else if (preset === '__custom__') {
+          blkLabel = (mobileCustomNoteText || '').trim();
+          if (!blkLabel) {
+            showToast('請先喺下面輸入自訂備註文字');
+            setTimeout(() => document.getElementById('md-brush-custom-note')?.focus(), 20);
+            return;
+          }
+        }
+        const sM = snappedM;
+        const eM = Math.min(endBound, sM + 30);
         pushHistory();
-        const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(sM + dur), type: 'lunch', label: '' };
+        const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(eM), type: blkType, label: blkLabel };
         person.blocks.push(nb);
         carveOverlappingBlocks(person, nb);
         mergeAdjacentSameType(person);
+        const surv = findSurvivingBlock(person, nb.id, sM, eM, blkType);
+        mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
         saveState();
         renderAll();
-        showToast(`🍱 已放 ${person.name} Lunch ${nb.start}–${nb.end}`);
+        showToast(`已放 ${person.name} ${blkLabel} ${fromMin(sM)}–${fromMin(eM)}（拖藍點可調長短）`);
         return;
       }
 
-      if (role === 'break') {
-        const cfg = LUNCH_MODES[person.lunchMode] || LUNCH_MODES.bring;
-        const breaks = sortBlocks(person.blocks || []).filter(b => b.type === 'break');
-        if (breaks.length === 1) {
-          const curDur = Math.max(15, toMin(breaks[0].end) - toMin(breaks[0].start));
-          const sM = Math.max(startBound, Math.min(endBound - curDur, snappedM));
-          mobileMoveBlockStart(person, breaks[0], sM);
-          showToast(`☕ ${person.name} Break → ${fromMin(sM)}–${fromMin(sM + curDur)}`);
+      // Case 2: 📷 Photog / 💬 Sales
+      const info = SHIFT_TYPES[role] || SHIFT_TYPES.photog;
+      const otherRoleBlocks = (person.blocks || []).filter(b => b.type !== 'lunch' && b.type !== 'break');
+
+      // 2A: Tapped an uncovered empty duty gap -> eat the WHOLE empty duty span!
+      if (opts.hitGapStart && opts.hitGapEnd) {
+        if (otherRoleBlocks.length === 0 && duty.start && duty.end) {
+          // Pure duty + lunch/break only -> fill ALL uncovered empty duty segments around lunch & break in 1 tap!
+          const allGaps = computeUncoveredGaps(person, toMin(duty.start), toMin(duty.end));
+          if (allGaps.length > 0) {
+            pushHistory();
+            for (const [gs, ge] of allGaps) {
+              if (ge > gs) {
+                person.blocks.push({ id: uid('b'), start: fromMin(gs), end: fromMin(ge), type: role, label: '' });
+              }
+            }
+            mergeAdjacentSameType(person);
+            mobileSel = null;
+            saveState();
+            renderAll();
+            showToast(`已填滿 ${person.name} 整個空 duty 時段 → ${info.label}`);
+            return;
+          }
+        }
+        // Colleague already has some other role block elsewhere -> fill the ENTIRE tapped empty duty gap [gs, ge]!
+        const gS = toMin(opts.hitGapStart);
+        const gE = toMin(opts.hitGapEnd);
+        if (gE > gS) {
+          pushHistory();
+          const nb = { id: uid('b'), start: fromMin(gS), end: fromMin(gE), type: role, label: '' };
+          person.blocks.push(nb);
+          carveOverlappingBlocks(person, nb);
+          mergeAdjacentSameType(person);
+          const surv = findSurvivingBlock(person, nb.id, gS, gE, role);
+          mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
+          saveState();
+          renderAll();
+          showToast(`已填滿 ${person.name} ${opts.hitGapStart}–${opts.hitGapEnd} ${info.label}`);
           return;
         }
-        const dur = breaks.length >= 2 ? 15 : (cfg.breakMins || 30);
-        const sM = Math.max(startBound, Math.min(endBound - dur, snappedM));
-        pushHistory();
-        const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(sM + dur), type: 'break', label: '' };
-        person.blocks.push(nb);
-        carveOverlappingBlocks(person, nb);
-        mergeAdjacentSameType(person);
-        saveState();
-        renderAll();
-        showToast(`☕ 已放 ${person.name} Break ${nb.start}–${nb.end}`);
-        return;
       }
 
-      // Photog / Sales / Other (備註) -> create directly on canvas & select with iOS blue handles!
-      const dur = durOverride || (role === 'other' ? 30 : 60);
-      const sM = Math.max(startBound, Math.min(endBound - 15, snappedM));
-      const eM = Math.min(endBound, sM + dur);
+      // 2B: Tapped on top of an existing role block (or lunch/break or outside duty) -> 1h preset!
+      const sM = snappedM;
+      const eM = Math.min(endBound, sM + 60);
       pushHistory();
       const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(eM), type: role, label: '' };
       person.blocks.push(nb);
       carveOverlappingBlocks(person, nb);
       mergeAdjacentSameType(person);
-      const surviving = findSurvivingBlock(person, nb.id, sM, eM, role);
-      if (surviving) {
-        mobileSel = { kind: 'block', staffId: person.id, blockId: surviving.id, noteOpen: role === 'other' };
-      }
+      const surv = findSurvivingBlock(person, nb.id, sM, eM, role);
+      mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
       saveState();
       renderAll();
-      const info = SHIFT_TYPES[role] || SHIFT_TYPES.other;
-      showToast(`已放 ${person.name} ${info.label} ${fromMin(sM)}–${fromMin(eM)}（拖藍點可即拉長短）`);
+      showToast(`已放 ${person.name} ${info.label} ${fromMin(sM)}–${fromMin(eM)}（拖藍點調長短 · 長按可刪）`);
     }
 
     function mobileToggleSplitBreak(person) {
@@ -6320,19 +6532,26 @@
         if (all.length === 0) {
           guideBar.className = 'px-3 py-1 bg-[#f8fafc] border-t border-[#e2e8f0] text-[10.5px] font-semibold text-[#475569] flex items-center justify-between gap-2';
           guideText.innerHTML = `📅 ${dayOp.dayTag}（開檔 ${dayOp.openStart} · 正式 ${dayOp.opStart}–${dayOp.opEnd} · 收檔 ${dayOp.closeEnd}）`;
-        } else if (mobileSel?.kind === 'block') {
-          guideBar.className = 'px-3 py-1 bg-[#eff6ff] border-t border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] flex items-center justify-between gap-2';
-          guideText.innerHTML = '🔵 <b>拖藍色圓點</b>拉長短 · <b>拖格仔</b>上下移 · 或用下面單行掣即改';
         } else if (mobileSel?.kind === 'person') {
           guideBar.className = 'px-3 py-1 bg-[#eef2ff] border-t border-[#c7d2fe] text-[10.5px] font-bold text-[#4338ca] flex items-center justify-between gap-2';
-          guideText.innerHTML = `👤 下面揀<b>人名</b>＋<b>預設時段</b>＋<b>開／收檔</b>（${dayOp.dayTag}：開 ${dayOp.openStart} / 收 ${dayOp.closeEnd}）`;
-        } else if (mobileBrush !== 'select') {
-          const bNames = { photog: '📷 Photog', sales: '💬 Sales', lunch: '🍱 Lunch', break: '☕ Break', other: '✨ 備註' };
+          guideText.innerHTML = '👤 下面揀<b>人名</b>、<b>返工時段</b>同<b>帶飯／出外／無飯</b>';
+        } else if (mobileBrush === 'other') {
+          const nLbl = mobileNotePreset === '__custom__' ? (mobileCustomNoteText || '自訂輸入') : mobileNotePreset;
+          const extra = mobileNotePreset === OPENING_BUFFER_LABEL
+            ? '（點同事即放最頂 30m）'
+            : (mobileNotePreset === CLOSING_BUFFER_LABEL ? '（點同事即放最底 30m）' : '（點時間表即放）');
+          guideBar.className = 'px-3 py-1 bg-[#f5f3ff] border-t border-[#c4b5fd] text-[10.5px] font-bold text-[#5b21b6] flex items-center justify-between gap-2';
+          guideText.innerHTML = `✨ 備註：<b>${escHtml(nLbl)}</b>${extra} · 長按格仔可刪除`;
+        } else if (mobileBrush === 'photog' || mobileBrush === 'sales') {
+          const bName = mobileBrush === 'photog' ? '📷 Photog' : '💬 Sales';
           guideBar.className = 'px-3 py-1 bg-[#ecfdf5] border-t border-[#6ee7b7] text-[10.5px] font-bold text-[#047857] flex items-center justify-between gap-2';
-          guideText.innerHTML = `🎨 畫筆：直接點時間表即放 <b>${bNames[mobileBrush] || mobileBrush}</b>（點「選取」返去拖拉）`;
+          guideText.innerHTML = `🎨 <b>${bName}</b>：點空 duty 食晒全段 · 疊喺其他崗位預設 1h · 長按可刪`;
+        } else if (mobileSel?.kind === 'block') {
+          guideBar.className = 'px-3 py-1 bg-[#eff6ff] border-t border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] flex items-center justify-between gap-2';
+          guideText.innerHTML = '🔵 <b>拖藍點</b>拉長短 · <b>拖格仔</b>上下移 · <b>長按格仔</b>即刪除';
         } else {
           guideBar.className = 'px-3 py-1 bg-[#eff6ff]/90 border-t border-[#dbeafe] text-[10.5px] font-semibold text-[#1e40af] flex items-center justify-between gap-2';
-          guideText.innerHTML = `📅 ${dayOp.dayTag} ${dayOp.opStart}–${dayOp.opEnd} · 點<b>+同事</b>加欄 · 點<b>同事名</b>改時段`;
+          guideText.innerHTML = '👆 點格仔拖拉 · <b>長按格仔</b>即刪除 · 下面揀 Photog/Sales/備註';
         }
       }
     }
@@ -6356,20 +6575,19 @@
         icEnd: '',
         dutyStart: '',
         dutyEnd: '',
-        dutyMode: isIC ? 'sales' : 'photog',
+        dutyMode: isIC ? 'sales' : 'duty',
         blocks: []
       };
       state.staff.push(newPerson);
       mobileBrush = 'select';
-      mobileSel = { kind: 'person', staffId: newPerson.id, namePickOpen: true, manageCrew: false };
+      mobileSel = { kind: 'person', staffId: newPerson.id, namePickOpen: true, addCrewOpen: false, manageCrew: false };
       saveState();
       renderAll();
-      // Scroll timetable horizontally to reveal the newly added column cleanly
       requestAnimationFrame(() => {
         const box = document.getElementById('m-tt-scroll-box');
         if (box) box.scrollLeft = box.scrollWidth;
       });
-      showToast('已加新欄！請喺下面直接揀人名同預設時段');
+      showToast('已加新欄！請喺下面直接揀人名同返工時段');
     }
 
     function mobileApplyDutyPreset(person, startStr, endStr) {
@@ -6639,105 +6857,23 @@
       if (nextBox && prevScroll > 0) nextBox.scrollLeft = prevScroll;
     }
 
-    // ==================== SLIM APPLE iOS CONTEXTUAL FLOATING DOCK ====================
+    // ==================== SLIM APPLE iOS FLOATING DOCK (ONLY 圖2 & 圖3 — 圖1 ABOLISHED!) ====================
+    const MOBILE_NOTE_OPTIONS = [
+      { id: OPENING_BUFFER_LABEL, label: 'opening setup' },
+      { id: CLOSING_BUFFER_LABEL, label: 'closing / pack up' },
+      { id: 'photog-support break', label: 'photog-support break' },
+      { id: 'sales training', label: 'sales training' },
+      { id: 'camera training', label: 'camera training' },
+      { id: '__custom__', label: '自訂輸入' }
+    ];
+
     function renderMobileDirectDock() {
       const dock = document.getElementById('mobile-direct-dock');
       if (!dock) return;
       validateMobileSelection();
       const { all } = getStaffSorted();
 
-      // Mode A: Selected Block -> Slim 1-Row Live Action Bar (NO giant modal!)
-      if (mobileSel && mobileSel.kind === 'block') {
-        const person = state.staff.find(s => s.id === mobileSel.staffId);
-        const blk = person && (person.blocks || []).find(b => b.id === mobileSel.blockId);
-        if (person && blk) {
-          const info = SHIFT_TYPES[blk.type] || SHIFT_TYPES.other;
-          const dur = toMin(blk.end) - toMin(blk.start);
-          const rolePills = [
-            { k: 'photog', ic: '📷', bg: '#dbeafe', fg: '#1e3a8a', bd: '#3b82f6' },
-            { k: 'sales', ic: '💬', bg: '#d1fae5', fg: '#065f46', bd: '#10b981' },
-            { k: 'lunch', ic: '🍱', bg: '#fef3c7', fg: '#78350f', bd: '#f59e0b' },
-            { k: 'break', ic: '☕', bg: '#ffe4e6', fg: '#881337', bd: '#f43f5e' },
-            { k: 'other', ic: '✨', bg: '#ede9fe', fg: '#4c1d95', bd: '#8b5cf6' }
-          ].map(rp => {
-            const act = blk.type === rp.k;
-            return `<button type="button" data-md-role="${rp.k}" class="m-dock-pill px-2" style="${act ? `background:${rp.bg};color:${rp.fg};border-color:${rp.bd};box-shadow:0 0 0 1.5px ${rp.bd};` : ''}" title="轉做 ${rp.k}">${rp.ic}</button>`;
-          }).join('');
-
-          const noteRowHtml = mobileSel.noteOpen ? `
-            <div class="pt-1.5 mt-1.5 border-t border-[#e2e8f0] space-y-1.5">
-              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                <button type="button" data-md-preset="${OPENING_BUFFER_LABEL}" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#c4b5fd] text-[11px] font-bold text-[#5b21b6] cursor-pointer">${OPENING_BUFFER_LABEL}</button>
-                <button type="button" data-md-preset="${CLOSING_BUFFER_LABEL}" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#c4b5fd] text-[11px] font-bold text-[#5b21b6] cursor-pointer">${CLOSING_BUFFER_LABEL}</button>
-                <button type="button" data-md-preset="photog-support break" class="shrink-0 px-2 py-1 rounded-lg bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold text-[#1d4ed8] cursor-pointer">photog-support break</button>
-                <button type="button" data-md-preset="sales training" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#ddd6fe] text-[11px] font-bold text-[#5b21b6] cursor-pointer">sales training</button>
-                <button type="button" data-md-preset="camera training" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#ddd6fe] text-[11px] font-bold text-[#5b21b6] cursor-pointer">camera training</button>
-                <button type="button" data-md-preset="" class="shrink-0 px-2 py-1 rounded-lg bg-[#f1f5f9] border border-[#cbd5e1] text-[11px] font-bold text-[#475569] cursor-pointer">清空</button>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <input id="md-inline-note" type="text" value="${escHtml(blk.label || '')}" placeholder="輸入自訂備註…" class="flex-1 h-9 rounded-xl border border-[#cbd5e1] bg-[#f8fafc] px-2.5 text-[#0f172a] focus:bg-white focus:border-[#2563eb] focus:outline-none" />
-                <button type="button" data-md-note-close class="h-9 px-3 rounded-xl bg-[#0f172a] text-white text-xs font-extrabold shrink-0 cursor-pointer">確定</button>
-              </div>
-            </div>` : '';
-
-          dock.innerHTML = `<div class="max-w-[560px] mx-auto">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${info.hex}"></span>
-                <span class="text-xs font-extrabold text-[#0f172a] truncate">${escHtml(person.name)} · ${escHtml(blk.label || info.label)}</span>
-                <span class="text-[11px] font-bold text-[#2563eb] tabular-nums shrink-0">${blk.start}–${blk.end} (${fmtDuration(dur, true)})</span>
-              </div>
-              <button type="button" data-md-done class="h-7 px-2.5 rounded-full bg-[#0f172a] text-white text-[11px] font-extrabold shrink-0 cursor-pointer">✓ 完成</button>
-            </div>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" data-md-slide="-15" class="m-dock-pill bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]" title="整格提早 15 分鐘">⬆ 15m</button>
-              <button type="button" data-md-slide="15" class="m-dock-pill bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]" title="整格推遲 15 分鐘">⬇ 15m</button>
-              <button type="button" data-md-dur="-15" class="m-dock-pill" title="縮短 15 分鐘">短15m</button>
-              <button type="button" data-md-dur="15" class="m-dock-pill" title="延長 15 分鐘">長15m</button>
-              <span class="w-px h-5 bg-[#e2e8f0] shrink-0"></span>
-              ${rolePills}
-              <button type="button" data-md-note-toggle class="m-dock-pill ${mobileSel.noteOpen ? 'bg-[#ede9fe] border-[#8b5cf6] text-[#5b21b6]' : ''}" title="自訂備註文字">🏷</button>
-              <button type="button" data-md-delete class="m-dock-pill bg-[#fef2f2] border-[#fca5a5] text-[#dc2626]" title="刪除時段">🗑</button>
-            </div>
-            ${noteRowHtml}
-          </div>`;
-          return;
-        }
-      }
-
-      // Mode B: Selected Diagonal Gap -> Slim 1-Row Slice / Swap Bar (NO giant modal!)
-      if (mobileSel && mobileSel.kind === 'gap') {
-        const person = state.staff.find(s => s.id === mobileSel.staffId);
-        if (person) {
-          const duty = getDutyRange(person);
-          const isIC = person.group === 'ic';
-          const oppRole = isIC ? 'other' : (duty.mode === 'photog' ? 'sales' : 'photog');
-          const oppLbl = oppRole === 'sales' ? 'Sales' : (oppRole === 'photog' ? 'Photog' : '備註');
-          const oppCls = oppRole === 'sales'
-            ? 'bg-[#d1fae5] border-[#10b981] text-[#065f46]'
-            : (oppRole === 'photog' ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1e3a8a]' : 'bg-[#ede9fe] border-[#8b5cf6] text-[#4c1d95]');
-          const tapStr = fromMin(mobileSel.tapMin);
-
-          dock.innerHTML = `<div class="max-w-[560px] mx-auto">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-xs font-extrabold text-[#0f172a] truncate">${escHtml(person.name)} · 底更 ${mobileSel.gapStart}–${mobileSel.gapEnd} <span class="text-[#2563eb] tabular-nums">@${tapStr}</span></span>
-              <button type="button" data-md-done class="h-7 px-2.5 rounded-full bg-[#f1f5f9] text-[#334155] text-[11px] font-extrabold shrink-0 cursor-pointer">✕</button>
-            </div>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              ${!isIC ? `<button type="button" data-md-cycle-duty="${person.id}" class="m-dock-pill bg-[#f8fafc] border-[#94a3b8] text-[#0f172a]">⇄ 轉底更</button>` : ''}
-              <button type="button" data-md-gap-cut="${oppRole}|30" class="m-dock-pill ${oppCls}">+ 切 30m ${oppLbl}</button>
-              <button type="button" data-md-gap-cut="${oppRole}|60" class="m-dock-pill ${oppCls}">+ 切 1h ${oppLbl}</button>
-              <button type="button" data-md-gap-fill="${oppRole}" class="m-dock-pill bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]">+ 整段 ${oppLbl}</button>
-              <button type="button" data-md-gap-cut="lunch|0" class="m-dock-pill bg-[#fef3c7] border-[#f59e0b] text-[#78350f]">🍱 放飯</button>
-              <button type="button" data-md-gap-cut="break|0" class="m-dock-pill bg-[#ffe4e6] border-[#f43f5e] text-[#881337]">☕ 放休</button>
-              <button type="button" data-md-gap-cut="other|30" class="m-dock-pill bg-[#ede9fe] border-[#8b5cf6] text-[#4c1d95]">✨ 備註</button>
-            </div>
-          </div>`;
-          return;
-        }
-      }
-
-      // Mode C: All-in-One Colleague Setup Dock (Name Picker + 9 Shift Presets + Lunch/Duty + Weekday/Weekend Opening & Closing!)
+      // Mode 1 (圖3): Clean Colleague Setup Dock (Name Picker with collapsed +存入, Shift Presets, IC toggle, Lunch Modes ONLY!)
       if (mobileSel && mobileSel.kind === 'person') {
         const idx = all.findIndex(p => p.id === mobileSel.staffId);
         const person = idx >= 0 ? all[idx] : null;
@@ -6755,16 +6891,10 @@
           const breaks = sortBlocks(person.blocks || []).filter(b => b.type === 'break');
           const canSplit30 = cfg.breakMins === 30;
           const isSplit = breaks.length >= 2;
-          const dutyChipLbl = duty.mode === 'photog' ? '底:📷Photog' : (duty.mode === 'sales' ? '底:💬Sales' : '底:⬜Duty');
-          const dutyChipCls = duty.mode === 'photog'
-            ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1e3a8a]'
-            : (duty.mode === 'sales' ? 'bg-[#d1fae5] border-[#10b981] text-[#065f46]' : 'bg-[#f1f5f9] border-[#94a3b8] text-[#334155]');
-          const dayOp = getDayOpSchedule();
-          const hasOpenBuf = !!hasPersonBufferBlock(person, 'open');
-          const hasCloseBuf = !!hasPersonBufferBlock(person, 'close');
 
-          // Expandable Crew Name Picker Strip (auto-opened for new/unnamed columns, 1-tap toggle via name pill!)
+          // Crew Name Picker Strip (inline text box ONLY appears when user taps + 存入!)
           const namePickOpen = !!mobileSel.namePickOpen;
+          const addCrewOpen = !!mobileSel.addCrewOpen;
           const manageCrew = !!mobileSel.manageCrew;
           const usedOtherNames = new Set(
             state.staff.filter(s => s.id !== person.id).map(s => (s.name || '').trim().toLowerCase())
@@ -6784,16 +6914,22 @@
               </button>`;
             }).join('');
 
-            return `<div class="pb-1.5 mb-1.5 border-b border-[#e2e8f0] space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10.5px] font-extrabold text-[#475569]">${manageCrew ? '點 × 刪除名單人名' : '👥 揀同事人名（點即套用）'}</span>
-                <button type="button" data-md-manage-crew class="text-[10.5px] font-bold px-2 py-0.5 rounded-md border cursor-pointer ${manageCrew ? 'bg-[#0f172a] text-white border-[#0f172a]' : 'bg-[#f8fafc] text-[#475569] border-[#cbd5e1]'}">${manageCrew ? '完成管理' : '⚙ 管理名單'}</button>
-              </div>
-              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">${chips || '<span class="text-[11px] text-[#94a3b8]">暫無名單，請在下方新增</span>'}</div>
-              <div class="flex items-center gap-1">
+            const addInputRow = addCrewOpen ? `
+              <div class="flex items-center gap-1 pt-0.5">
                 <input id="md-new-crew-input" type="text" placeholder="輸入人名存名單（逗號可一次入多人）" class="flex-1 h-8 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-2 text-[#0f172a] focus:bg-white focus:border-[#2563eb] focus:outline-none" />
-                <button type="button" data-md-add-crew class="h-8 px-2.5 rounded-lg bg-[#2563eb] text-white text-[11px] font-extrabold shrink-0 cursor-pointer">+ 存入</button>
+                <button type="button" data-md-add-crew class="h-8 px-2.5 rounded-lg bg-[#2563eb] text-white text-[11px] font-extrabold shrink-0 cursor-pointer">確定存入</button>
+              </div>` : '';
+
+            return `<div class="pb-1.5 mb-1.5 border-b border-[#e2e8f0] space-y-1.5">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[10.5px] font-extrabold text-[#475569] truncate">${manageCrew ? '點 × 刪除名單人名' : '👥 揀同事人名（點即套用）'}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-md-toggle-add-crew class="text-[10.5px] font-extrabold px-2 py-0.5 rounded-md border cursor-pointer ${addCrewOpen ? 'bg-[#2563eb] text-white border-[#2563eb]' : 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]'}">+ 存入</button>
+                  <button type="button" data-md-manage-crew class="text-[10.5px] font-bold px-2 py-0.5 rounded-md border cursor-pointer ${manageCrew ? 'bg-[#0f172a] text-white border-[#0f172a]' : 'bg-[#f8fafc] text-[#475569] border-[#cbd5e1]'}">${manageCrew ? '完成' : '⚙ 管理'}</button>
+                </div>
               </div>
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">${chips || '<span class="text-[11px] text-[#94a3b8]">暫無名單，按「+ 存入」新增</span>'}</div>
+              ${addInputRow}
             </div>`;
           })() : '';
 
@@ -6805,7 +6941,7 @@
 
           dock.innerHTML = `<div class="max-w-[560px] mx-auto space-y-1.5">
             ${crewPickerHtml}
-            <!-- Row 1: Name Picker + Time Wheels + IC Toggle + Delete + Done -->
+            <!-- Row 1: Name Picker + Time Wheels + IC Toggle (supports 2+ ICs) + Delete + Done -->
             <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-1 min-w-0">
                 <button type="button" data-md-person-switch="${prevP.id}" class="w-6 h-7 rounded-lg bg-[#f1f5f9] text-[#334155] font-extrabold text-[10px] flex items-center justify-center shrink-0 cursor-pointer">◀</button>
@@ -6820,48 +6956,61 @@
                 <select data-md-duty-end="${person.id}" class="h-8 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-0.5 font-extrabold text-[#0f172a] tabular-nums" style="width:66px">${buildMobileTimeOpts(eVal, startM, endM, true)}</select>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-md-toggle-ic="${person.id}" class="h-7 px-1.5 rounded-lg border text-[10.5px] font-extrabold cursor-pointer ${isIC ? 'bg-[#4f46e5] border-[#4f46e5] text-white' : 'bg-[#f8fafc] border-[#cbd5e1] text-[#64748b]'}" title="切換是否為當值 IC">IC</button>
+                <button type="button" data-md-toggle-ic="${person.id}" class="h-7 px-1.5 rounded-lg border text-[10.5px] font-extrabold cursor-pointer ${isIC ? 'bg-[#4f46e5] border-[#4f46e5] text-white' : 'bg-[#f8fafc] border-[#cbd5e1] text-[#64748b]'}" title="切換是否為當值 IC（可設多位 IC）">IC</button>
                 <button type="button" data-md-del-staff="${person.id}" class="w-7 h-7 rounded-lg border border-[#fca5a5] bg-[#fef2f2] text-[#dc2626] text-xs font-bold flex items-center justify-center cursor-pointer" title="刪除此欄同事">🗑</button>
                 <button type="button" data-md-done class="h-7 px-2 rounded-full bg-[#0f172a] text-white text-[11px] font-extrabold cursor-pointer">✓</button>
               </div>
             </div>
 
-            <!-- Row 2: 9 Preset Shift Times (1-tap!) -->
+            <!-- Row 2: 9 Preset Shift Times -->
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
               ${presetHtml}
             </div>
 
-            <!-- Row 3: Lunch + Duty Mode + Split Break + Weekday/Weekend Opening & Closing Buffer -->
-            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" data-md-lunchmode="${person.id}|bring" class="m-dock-pill h-8 px-2 text-[11px] ${lmKey === 'bring' ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1d4ed8]' : ''}">帶飯 1h</button>
-              <button type="button" data-md-lunchmode="${person.id}|out" class="m-dock-pill h-8 px-2 text-[11px] ${lmKey === 'out' ? 'bg-[#fef3c7] border-[#f59e0b] text-[#b45309]' : ''}">出外 1h15</button>
-              <button type="button" data-md-lunchmode="${person.id}|none" class="m-dock-pill h-8 px-2 text-[11px] ${lmKey === 'none' ? 'bg-[#0f172a] border-[#0f172a] text-white' : ''}">無飯</button>
-              ${!isIC ? `<button type="button" data-md-cycle-duty="${person.id}" class="m-dock-pill h-8 px-2 text-[11px] ${dutyChipCls}">${dutyChipLbl} ⇄</button>` : `<span class="m-dock-pill h-8 px-2 text-[10.5px] bg-[#ecfdf5] border-[#a7f3d0] text-[#065f46]">🔒 IC Sales</span>`}
-              ${canSplit30 ? `<button type="button" data-md-split-break="${person.id}" class="m-dock-pill h-8 px-2 text-[11px] ${isSplit ? 'bg-[#ffe4e6] border-[#f43f5e] text-[#be123c]' : 'bg-white border-[#fda4af] text-[#9f1239]'}">${isSplit ? '合返30m' : '✂ 2×15m'}</button>` : ''}
-              <button type="button" data-md-toggle-buf="${person.id}|open" class="m-dock-pill h-8 px-2 text-[11px] ${hasOpenBuf ? 'bg-[#ede9fe] border-[#7c3aed] text-[#4c1d95]' : 'bg-[#faf5ff] border-[#ddd6fe] text-[#6d28d9]'}" title="加入／移除 ${OPENING_BUFFER_LABEL}">🔧 開檔 ${dayOp.openStart}–${dayOp.openEnd}</button>
-              <button type="button" data-md-toggle-buf="${person.id}|close" class="m-dock-pill h-8 px-2 text-[11px] ${hasCloseBuf ? 'bg-[#ede9fe] border-[#7c3aed] text-[#4c1d95]' : 'bg-[#faf5ff] border-[#ddd6fe] text-[#6d28d9]'}" title="加入／移除 ${CLOSING_BUFFER_LABEL}">🧹 收檔 ${dayOp.closeStart}–${dayOp.closeEnd}</button>
+            <!-- Row 3: Lunch Mode ONLY (+ optional 2x15m Break split) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" data-md-lunchmode="${person.id}|bring" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'bring' ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1d4ed8]' : ''}">帶飯 1h</button>
+              <button type="button" data-md-lunchmode="${person.id}|out" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'out' ? 'bg-[#fef3c7] border-[#f59e0b] text-[#b45309]' : ''}">出外 1h15</button>
+              <button type="button" data-md-lunchmode="${person.id}|none" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'none' ? 'bg-[#0f172a] border-[#0f172a] text-white' : ''}">無飯</button>
+              ${canSplit30 ? `<button type="button" data-md-split-break="${person.id}" class="m-dock-pill h-8 px-2.5 text-[11px] ${isSplit ? 'bg-[#ffe4e6] border-[#f43f5e] text-[#be123c]' : 'bg-white border-[#fda4af] text-[#9f1239]'}">${isSplit ? '合返30m' : '✂ 2×15m'}</button>` : ''}
             </div>
           </div>`;
           return;
         }
       }
 
-      // Mode D (Default Idle): Direct Tap-to-Paint Brush Bar + Compact 3-Button Export Strip
+      // Mode 2 (圖2 — Permanent Main Dock): 👆拖拉 + 📷Photog + 💬Sales + ✨備註 (with 6 exact choices!) + Export Strip
       const brushes = [
-        { id: 'select', label: '👆 選取', actStyle: 'background:#0f172a;color:#ffffff;border-color:#0f172a;' },
+        { id: 'select', label: '👆 拖拉', actStyle: 'background:#0f172a;color:#ffffff;border-color:#0f172a;' },
         { id: 'photog', label: '📷 Photog', actStyle: 'background:#dbeafe;color:#1e3a8a;border-color:#2563eb;' },
         { id: 'sales', label: '💬 Sales', actStyle: 'background:#d1fae5;color:#065f46;border-color:#059669;' },
-        { id: 'lunch', label: '🍱 Lunch', actStyle: 'background:#fef3c7;color:#78350f;border-color:#d97706;' },
-        { id: 'break', label: '☕ Break', actStyle: 'background:#ffe4e6;color:#881337;border-color:#e11d48;' },
         { id: 'other', label: '✨ 備註', actStyle: 'background:#ede9fe;color:#4c1d95;border-color:#7c3aed;' }
       ];
       const brushHtml = brushes.map(br => {
         const isAct = mobileBrush === br.id;
-        return `<button type="button" data-md-brush="${br.id}" class="m-dock-pill ${isAct ? 'is-brush-active' : ''}" style="${isAct ? br.actStyle : ''}">${br.label}</button>`;
+        return `<button type="button" data-md-brush="${br.id}" class="m-dock-pill flex-1 ${isAct ? 'is-brush-active' : ''}" style="${isAct ? br.actStyle : ''}">${br.label}</button>`;
       }).join('');
 
-      dock.innerHTML = `<div class="max-w-[560px] mx-auto space-y-2">
-        ${all.length > 0 ? `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${brushHtml}</div>` : ''}
+      // Exact 6-Option Note Bar shown when ✨ 備註 is active! (2x3 grid: all 6 options visible at once on iPhone)
+      let noteBarHtml = '';
+      if (all.length > 0 && mobileBrush === 'other') {
+        const notePills = MOBILE_NOTE_OPTIONS.map(opt => {
+          const isAct = mobileNotePreset === opt.id;
+          return `<button type="button" data-md-note-opt="${escHtml(opt.id)}" class="h-7 px-1.5 rounded-lg border text-[10.5px] font-bold truncate cursor-pointer ${isAct ? 'bg-[#7c3aed] border-[#7c3aed] text-white shadow-xs' : 'bg-[#faf5ff] border-[#ddd6fe] text-[#5b21b6]'}">${escHtml(opt.label)}</button>`;
+        }).join('');
+        const customInputHtml = mobileNotePreset === '__custom__' ? `
+          <div class="flex items-center gap-1 pt-0.5">
+            <input id="md-brush-custom-note" type="text" value="${escHtml(mobileCustomNoteText)}" placeholder="輸入自訂備註名稱，再點時間表即放…" class="flex-1 h-8 rounded-lg border border-[#c4b5fd] bg-[#faf5ff] px-2.5 text-[#0f172a] focus:bg-white focus:border-[#7c3aed] focus:outline-none" />
+          </div>` : '';
+        noteBarHtml = `<div class="pb-1.5 border-b border-[#e2e8f0] space-y-1.5">
+          <div class="grid grid-cols-3 gap-1">${notePills}</div>
+          ${customInputHtml}
+        </div>`;
+      }
+
+      dock.innerHTML = `<div class="max-w-[560px] mx-auto space-y-1.5">
+        ${noteBarHtml}
+        ${all.length > 0 ? `<div class="grid grid-cols-4 gap-1.5">${brushHtml}</div>` : ''}
         <div class="grid grid-cols-3 gap-1.5">
           <button type="button" data-md-nav="preview" class="h-9 px-2 rounded-xl bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer">
             <span>✨</span><span>預覽／設定</span>
@@ -8078,19 +8227,19 @@
         return Math.max(state.startHour * 60, Math.min(state.endHour * 60 - 15, tappedM));
       }
 
-      // Direct Tap on Live Visual Mobile Timetable (ZERO giant modals!)
+      // Direct Tap on Live Visual Mobile Timetable (ZERO giant modals & NO 圖1 popup bar!)
       const ttHost = document.getElementById('mobile-timetable-host');
       ttHost.addEventListener('click', e => {
         if (suppressMobileClick) return;
         if (e.target.closest('[data-m-handle]')) return;
         if (e.target.closest('[data-empty-add-ic], [data-empty-add-staff], [data-empty-history], [data-empty-import], [data-empty-restore-draft], [data-empty-sample]')) return;
 
-        // Tapping a blank column prompt card -> open bottom Person Setup Dock for that colleague!
+        // Tapping a blank column prompt card -> open 圖3 Person Setup Dock for that colleague!
         const blankColBtn = e.target.closest('[data-mt-blank-col]');
         if (blankColBtn) {
           const sid = blankColBtn.dataset.mtBlankCol;
           const p = state.staff.find(s => s.id === sid);
-          mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), manageCrew: false };
+          mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), addCrewOpen: false, manageCrew: false };
           renderMobileUI();
           return;
         }
@@ -8102,7 +8251,7 @@
             mobileSel = null;
           } else {
             const p = state.staff.find(s => s.id === sid);
-            mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), manageCrew: false };
+            mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), addCrewOpen: false, manageCrew: false };
           }
           renderMobileUI();
           return;
@@ -8119,10 +8268,15 @@
         if (blkEl) {
           const [sid, bid] = blkEl.dataset.mtBlock.split('|');
           if (mobileBrush !== 'select' && laneEl) {
-            mobilePaintAt(sid, getMobileTapMinute(e, laneEl));
+            mobilePaintAt(sid, getMobileTapMinute(e, laneEl), { hitBlockId: bid });
             return;
           }
-          mobileSel = { kind: 'block', staffId: sid, blockId: bid, noteOpen: false };
+          // In 👆 拖拉 mode: toggle Apple blue selection ring + drag handles right on canvas (dock stays on 圖2!)
+          if (mobileSel?.kind === 'block' && mobileSel.staffId === sid && mobileSel.blockId === bid) {
+            mobileSel = null;
+          } else {
+            mobileSel = { kind: 'block', staffId: sid, blockId: bid };
+          }
           renderMobileUI();
           return;
         }
@@ -8132,37 +8286,34 @@
           const [sid, gs, ge] = gapEl.dataset.mtGap.split('|');
           const tapMin = getMobileTapMinute(e, laneEl);
           if (mobileBrush !== 'select') {
-            mobilePaintAt(sid, tapMin);
-            return;
-          }
-          mobileSel = { kind: 'gap', staffId: sid, gapStart: gs, gapEnd: ge, tapMin };
-          renderMobileUI();
-          return;
-        }
-
-        if (laneEl) {
-          const sid = laneEl.dataset.mtLane;
-          // Clicking anywhere in a blank column (no duty hours yet) opens bottom Setup Dock directly!
-          if (laneEl.dataset.mtBlank === '1' && mobileBrush === 'select') {
-            const p = state.staff.find(s => s.id === sid);
-            mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), manageCrew: false };
-            renderMobileUI();
-            return;
-          }
-          const tapMin = getMobileTapMinute(e, laneEl);
-          if (mobileBrush !== 'select') {
-            mobilePaintAt(sid, tapMin);
+            mobilePaintAt(sid, tapMin, { hitGapStart: gs, hitGapEnd: ge });
             return;
           }
           if (mobileSel) {
             mobileSel = null;
             renderMobileUI();
+          }
+          return;
+        }
+
+        if (laneEl) {
+          const sid = laneEl.dataset.mtLane;
+          // Clicking anywhere in a blank column (no duty hours yet) opens 圖3 Setup Dock directly!
+          if (laneEl.dataset.mtBlank === '1' && mobileBrush === 'select') {
+            const p = state.staff.find(s => s.id === sid);
+            mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), addCrewOpen: false, manageCrew: false };
+            renderMobileUI();
             return;
           }
-          const gs = fromMin(tapMin);
-          const ge = fromMin(Math.min(state.endHour * 60, tapMin + 60));
-          mobileSel = { kind: 'gap', staffId: sid, gapStart: gs, gapEnd: ge, tapMin };
-          renderMobileUI();
+          const tapMin = getMobileTapMinute(e, laneEl);
+          if (mobileBrush !== 'select') {
+            mobilePaintAt(sid, tapMin, {});
+            return;
+          }
+          if (mobileSel) {
+            mobileSel = null;
+            renderMobileUI();
+          }
         }
       });
 
@@ -8181,7 +8332,7 @@
             person.name = tokens[0];
             saveState();
           }
-          inp.value = '';
+          mobileSel.addCrewOpen = false;
           renderAll();
           showToast(`已存入 ${added > 0 ? added : tokens.length} 位同事人名到名單庫！`);
         } else if (tokens.length === 1) {
@@ -8191,6 +8342,7 @@
             pushHistory();
             person.name = single;
             mobileSel.namePickOpen = false;
+            mobileSel.addCrewOpen = false;
             saveState();
           }
           renderAll();
@@ -8198,7 +8350,7 @@
         }
       }
 
-      // SLIM APPLE iOS CONTEXTUAL DIRECT-DOCK EVENTS
+      // SLIM APPLE iOS FLOATING DOCK EVENTS (ONLY 圖2 & 圖3!)
       const mDock = document.getElementById('mobile-direct-dock');
       mDock.addEventListener('click', e => {
         const navBtn = e.target.closest('[data-md-nav]');
@@ -8219,8 +8371,20 @@
         const brushBtn = e.target.closest('[data-md-brush]');
         if (brushBtn) {
           mobileBrush = brushBtn.dataset.mdBrush;
-          mobileSel = null;
+          if (mobileSel?.kind === 'person') mobileSel = null;
           renderMobileUI();
+          return;
+        }
+
+        // Exact 6-Option Note Bar selection inside 圖2
+        const noteOptBtn = e.target.closest('[data-md-note-opt]');
+        if (noteOptBtn) {
+          mobileNotePreset = noteOptBtn.dataset.mdNoteOpt;
+          renderMobileTopBar();
+          renderMobileDirectDock();
+          if (mobileNotePreset === '__custom__') {
+            setTimeout(() => document.getElementById('md-brush-custom-note')?.focus(), 25);
+          }
           return;
         }
 
@@ -8230,16 +8394,28 @@
           return;
         }
 
-        // Crew Name Directory Controls inside Person Setup Dock
+        // Crew Name Directory Controls inside 圖3 Person Setup Dock
         if (e.target.closest('[data-md-toggle-names]') && mobileSel?.kind === 'person') {
           mobileSel.namePickOpen = !mobileSel.namePickOpen;
+          mobileSel.addCrewOpen = false;
           mobileSel.manageCrew = false;
           renderMobileDirectDock();
           return;
         }
 
+        if (e.target.closest('[data-md-toggle-add-crew]') && mobileSel?.kind === 'person') {
+          mobileSel.addCrewOpen = !mobileSel.addCrewOpen;
+          mobileSel.manageCrew = false;
+          renderMobileDirectDock();
+          if (mobileSel.addCrewOpen) {
+            setTimeout(() => document.getElementById('md-new-crew-input')?.focus(), 25);
+          }
+          return;
+        }
+
         if (e.target.closest('[data-md-manage-crew]') && mobileSel?.kind === 'person') {
           mobileSel.manageCrew = !mobileSel.manageCrew;
+          mobileSel.addCrewOpen = false;
           renderMobileDirectDock();
           return;
         }
@@ -8252,6 +8428,7 @@
             pushHistory();
             person.name = chosen;
             mobileSel.namePickOpen = false;
+            mobileSel.addCrewOpen = false;
             saveState();
             renderAll();
           }
@@ -8272,7 +8449,7 @@
           return;
         }
 
-        // 9 Preset Shift Time Pills (1-tap!)
+        // 9 Preset Shift Time Pills
         const shiftPresetBtn = e.target.closest('[data-md-shift-preset]');
         if (shiftPresetBtn) {
           const [sid, ps, pe] = shiftPresetBtn.dataset.mdShiftPreset.split('|');
@@ -8281,7 +8458,7 @@
           return;
         }
 
-        // 1-Tap IC Role Toggle
+        // 1-Tap IC Role Toggle (supports 2+ ICs; non-IC always uses plain 'duty'!)
         const toggleIcBtn = e.target.closest('[data-md-toggle-ic]');
         if (toggleIcBtn) {
           const person = state.staff.find(s => s.id === toggleIcBtn.dataset.mdToggleIc);
@@ -8303,7 +8480,7 @@
               person.dutyEnd = duty.end || '';
               person.icStart = '';
               person.icEnd = '';
-              person.dutyMode = 'photog';
+              person.dutyMode = 'duty';
               person.otherTimeNote = '';
             }
             saveState();
@@ -8330,132 +8507,11 @@
           return;
         }
 
-        // 1-Tap Weekday/Weekend Opening & Closing Buffer Toggle
-        const bufBtn = e.target.closest('[data-md-toggle-buf]');
-        if (bufBtn) {
-          const [sid, kind] = bufBtn.dataset.mdToggleBuf.split('|');
-          const person = state.staff.find(s => s.id === sid);
-          if (person) togglePersonBufferBlock(person, kind);
-          return;
-        }
-
-        const slideBtn = e.target.closest('[data-md-slide]');
-        if (slideBtn && mobileSel?.kind === 'block') {
-          const person = state.staff.find(s => s.id === mobileSel.staffId);
-          const blk = person && (person.blocks || []).find(b => b.id === mobileSel.blockId);
-          if (person && blk) mobileMoveBlockStart(person, blk, toMin(blk.start) + Number(slideBtn.dataset.mdSlide));
-          return;
-        }
-
-        const durBtn = e.target.closest('[data-md-dur]');
-        if (durBtn && mobileSel?.kind === 'block') {
-          const person = state.staff.find(s => s.id === mobileSel.staffId);
-          const blk = person && (person.blocks || []).find(b => b.id === mobileSel.blockId);
-          if (person && blk) mobileResizeBlock(person, blk, 'end', toMin(blk.end) + Number(durBtn.dataset.mdDur));
-          return;
-        }
-
-        const roleBtn = e.target.closest('[data-md-role]');
-        if (roleBtn && mobileSel?.kind === 'block') {
-          const person = state.staff.find(s => s.id === mobileSel.staffId);
-          const blk = person && (person.blocks || []).find(b => b.id === mobileSel.blockId);
-          if (person && blk) {
-            const nextRole = roleBtn.dataset.mdRole;
-            if (blk.type !== nextRole) {
-              const sM = toMin(blk.start);
-              const eM = toMin(blk.end);
-              const bId = blk.id;
-              pushHistory();
-              blk.type = nextRole;
-              mergeAdjacentSameType(person);
-              const surv = findSurvivingBlock(person, bId, sM, eM, nextRole);
-              if (surv) mobileSel.blockId = surv.id;
-              saveState();
-              renderAll();
-            }
-          }
-          return;
-        }
-
-        if (e.target.closest('[data-md-note-toggle]') && mobileSel?.kind === 'block') {
-          mobileSel.noteOpen = !mobileSel.noteOpen;
-          renderMobileDirectDock();
-          if (mobileSel.noteOpen) {
-            setTimeout(() => document.getElementById('md-inline-note')?.focus(), 30);
-          }
-          return;
-        }
-
-        if (e.target.closest('[data-md-note-close]') && mobileSel?.kind === 'block') {
-          mobileSel.noteOpen = false;
-          renderMobileUI();
-          return;
-        }
-
-        const presetBtn = e.target.closest('[data-md-preset]');
-        if (presetBtn && mobileSel?.kind === 'block') {
-          const person = state.staff.find(s => s.id === mobileSel.staffId);
-          const blk = person && (person.blocks || []).find(b => b.id === mobileSel.blockId);
-          if (person && blk) {
-            const txt = presetBtn.dataset.mdPreset;
-            pushHistory();
-            blk.label = txt;
-            if (txt === 'photog-support break') blk.type = 'photog';
-            else if (txt === 'sales training' || txt === 'camera training' || txt === OPENING_BUFFER_LABEL || txt === CLOSING_BUFFER_LABEL) blk.type = 'other';
-            saveState();
-            renderAll();
-          }
-          return;
-        }
-
-        if (e.target.closest('[data-md-delete]') && mobileSel?.kind === 'block') {
-          const person = state.staff.find(s => s.id === mobileSel.staffId);
-          if (person) mobileDeleteBlock(person, mobileSel.blockId);
-          return;
-        }
-
-        const cycleDutyBtn = e.target.closest('[data-md-cycle-duty]');
-        if (cycleDutyBtn) {
-          const person = state.staff.find(s => s.id === cycleDutyBtn.dataset.mdCycleDuty);
-          if (person && person.group !== 'ic') {
-            const order = ['photog', 'sales', 'duty'];
-            const cur = person.dutyMode || 'duty';
-            const next = order[(order.indexOf(cur) + 1) % order.length];
-            pushHistory();
-            person.dutyMode = next;
-            if (!person.dutyStart || !person.dutyEnd) setDutyRange(person, '11:30', '20:30');
-            saveState();
-            renderAll();
-            const lblMap = { photog: 'Photog', sales: 'Sales', duty: 'duty time' };
-            showToast(`${person.name} 底更 → ${lblMap[next]}`);
-          }
-          return;
-        }
-
-        const gapCutBtn = e.target.closest('[data-md-gap-cut]');
-        if (gapCutBtn && mobileSel?.kind === 'gap') {
-          const [role, durStr] = gapCutBtn.dataset.mdGapCut.split('|');
-          const durVal = Number(durStr) || null;
-          mobilePaintAt(mobileSel.staffId, mobileSel.tapMin, role, durVal);
-          return;
-        }
-
-        const gapFillBtn = e.target.closest('[data-md-gap-fill]');
-        if (gapFillBtn && mobileSel?.kind === 'gap') {
-          const role = gapFillBtn.dataset.mdGapFill;
-          const sM = toMin(mobileSel.gapStart);
-          const eM = toMin(mobileSel.gapEnd);
-          if (eM > sM) {
-            mobilePaintAt(mobileSel.staffId, sM, role, eM - sM);
-          }
-          return;
-        }
-
         const pSwitchBtn = e.target.closest('[data-md-person-switch]');
         if (pSwitchBtn) {
           const nextId = pSwitchBtn.dataset.mdPersonSwitch;
           const nextP = state.staff.find(s => s.id === nextId);
-          mobileSel = { kind: 'person', staffId: nextId, namePickOpen: !!(nextP && isPlaceholderStaffName(nextP.name)), manageCrew: false };
+          mobileSel = { kind: 'person', staffId: nextId, namePickOpen: !!(nextP && isPlaceholderStaffName(nextP.name)), addCrewOpen: false, manageCrew: false };
           renderMobileUI();
           return;
         }
@@ -8515,24 +8571,19 @@
       });
 
       mDock.addEventListener('input', e => {
-        if (e.target && e.target.id === 'md-inline-note' && mobileSel?.kind === 'block') {
-          const person = state.staff.find(s => s.id === mobileSel.staffId);
-          const blk = person && (person.blocks || []).find(b => b.id === mobileSel.blockId);
-          if (person && blk) {
-            blk.label = e.target.value;
-            saveState();
-            renderMobileTimetable();
-          }
+        if (e.target && e.target.id === 'md-brush-custom-note') {
+          mobileCustomNoteText = e.target.value;
+          renderMobileTopBar();
         }
       });
       mDock.addEventListener('keydown', e => {
-        if (e.target && e.target.id === 'md-inline-note' && e.key === 'Enter') {
-          e.preventDefault();
-          if (mobileSel) mobileSel.noteOpen = false;
-          renderMobileUI();
-        } else if (e.target && e.target.id === 'md-new-crew-input' && e.key === 'Enter') {
+        if (e.target && e.target.id === 'md-new-crew-input' && e.key === 'Enter') {
           e.preventDefault();
           commitNewCrewInput();
+        } else if (e.target && e.target.id === 'md-brush-custom-note' && e.key === 'Enter') {
+          e.preventDefault();
+          e.target.blur();
+          showToast('直接點時間表上任何同事位置即可放入自訂備註');
         }
       });
 
@@ -8641,6 +8692,7 @@
       const hud = document.getElementById('drag-hud');
       if (!host) return;
       let mDrag = null;
+      let lp = null;
 
       function showMobileHud(text) {
         if (!hud) return;
@@ -8654,23 +8706,94 @@
         if (hud) hud.classList.add('hidden');
       }
 
+      function cancelLongPress() {
+        if (!lp) return;
+        clearTimeout(lp.warnTimer);
+        clearTimeout(lp.delTimer);
+        if (lp.blockEl) lp.blockEl.classList.remove('is-m-longpress');
+        if (lp.warned && (!mDrag || !mDrag.active)) hideMobileHud();
+        lp = null;
+      }
+
+      // Suppress iOS Safari native callout / context menu on timetable blocks
+      host.addEventListener('contextmenu', e => {
+        if (uiMode === 'mobile' && e.target.closest('[data-mt-block]')) {
+          e.preventDefault();
+        }
+      });
+
+      // Cancel long-press immediately if the timetable scrolls
+      host.addEventListener('scroll', () => {
+        if (lp) cancelLongPress();
+      }, true);
+
       host.addEventListener('pointerdown', e => {
         if (uiMode !== 'mobile') return;
+        if (e.button && e.button !== 0) return;
+
         const handleEl = e.target.closest('[data-m-handle]');
-        const selBlkEl = e.target.closest('.m-tt-block.is-m-selected');
-        if (!handleEl && !selBlkEl) return;
+        const anyBlkEl = e.target.closest('.m-tt-block[data-mt-block]');
+        if (!handleEl && !anyBlkEl) return;
 
-        const grid = host.querySelector('[data-mt-grid-px15]');
-        if (!grid) return;
-        const px15 = Number(grid.dataset.mtGridPx15 || 13);
-        const gridStartM = Number(grid.dataset.mtStartM || (state.startHour * 60));
-
-        const blockEl = handleEl ? handleEl.closest('.m-tt-block') : selBlkEl;
+        const blockEl = handleEl ? handleEl.closest('.m-tt-block') : anyBlkEl;
         if (!blockEl || !blockEl.dataset.mtBlock) return;
         const [sid, bid] = blockEl.dataset.mtBlock.split('|');
         const person = state.staff.find(s => s.id === sid);
         const blk = person && (person.blocks || []).find(b => b.id === bid);
         if (!person || !blk) return;
+
+        // 1) Long-Press-to-Delete on ANY solid timetable block (not on resize handles)
+        if (!handleEl) {
+          cancelLongPress();
+          const info = SHIFT_TYPES[blk.type] || SHIFT_TYPES.other;
+          const title = blk.label || info.label;
+          lp = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            blockEl,
+            staffId: sid,
+            blockId: bid,
+            warned: false,
+            warnTimer: null,
+            delTimer: null
+          };
+          lp.warnTimer = setTimeout(() => {
+            if (!lp || lp.blockId !== bid) return;
+            if (mDrag && mDrag.active) { cancelLongPress(); return; }
+            lp.warned = true;
+            lp.blockEl.classList.add('is-m-longpress');
+            showMobileHud(`🗑 繼續長按刪除 ${person.name} · ${title}…`);
+          }, 220);
+          lp.delTimer = setTimeout(() => {
+            if (!lp || lp.blockId !== bid) return;
+            if (mDrag && mDrag.active) { cancelLongPress(); return; }
+            const targetSid = lp.staffId;
+            const targetBid = lp.blockId;
+            if (lp.blockEl) lp.blockEl.classList.remove('is-m-longpress');
+            lp = null;
+            mDrag = null;
+            hideMobileHud();
+            suppressMobileClick = true;
+            setTimeout(() => { suppressMobileClick = false; }, 320);
+            if (navigator.vibrate) {
+              try { navigator.vibrate(18); } catch {}
+            }
+            const livePerson = state.staff.find(s => s.id === targetSid);
+            if (livePerson) {
+              mobileDeleteBlock(livePerson, targetBid, '已長按刪除');
+            }
+          }, 520);
+        }
+
+        // 2) Single-Finger Move / Blue-Handle Resize (only for handles or selected blocks)
+        const isSelBlock = blockEl.classList.contains('is-m-selected');
+        if (!handleEl && !isSelBlock) return;
+
+        const grid = host.querySelector('[data-mt-grid-px15]');
+        if (!grid) return;
+        const px15 = Number(grid.dataset.mtGridPx15 || 13);
+        const gridStartM = Number(grid.dataset.mtStartM || (state.startHour * 60));
 
         e.preventDefault();
         mDrag = {
@@ -8696,11 +8819,16 @@
       }, { passive: false });
 
       window.addEventListener('pointermove', e => {
+        if (lp && e.pointerId === lp.pointerId) {
+          const dist = Math.hypot(e.clientX - lp.startX, e.clientY - lp.startY);
+          if (dist > 8) cancelLongPress();
+        }
         if (!mDrag || e.pointerId !== mDrag.pointerId) return;
         const dy = e.clientY - mDrag.startY;
         const threshold = mDrag.mode === 'resize' ? 3 : 6;
         if (!mDrag.active) {
           if (Math.abs(dy) < threshold) return;
+          cancelLongPress();
           mDrag.active = true;
           mDrag.blockEl.classList.add('is-m-dragging');
         }
@@ -8735,6 +8863,7 @@
       }, { passive: false });
 
       function finishMobileDrag(cancelled = false) {
+        cancelLongPress();
         if (!mDrag) return;
         const d = mDrag;
         mDrag = null;
@@ -8766,9 +8895,11 @@
       }
 
       window.addEventListener('pointerup', e => {
+        if (lp && e.pointerId === lp.pointerId) cancelLongPress();
         if (mDrag && e.pointerId === mDrag.pointerId) finishMobileDrag(false);
       });
       window.addEventListener('pointercancel', e => {
+        if (lp && e.pointerId === lp.pointerId) cancelLongPress();
         if (mDrag && e.pointerId === mDrag.pointerId) finishMobileDrag(true);
       });
     }
@@ -8956,6 +9087,8 @@
           if (smartMagnetic) {
             adjBlock = person.blocks.find(other =>
               other.id !== block.id &&
+              other.type !== 'lunch' &&
+              other.type !== 'break' &&
               (edge === 'end' ? toMin(other.start) === origEnd : toMin(other.end) === origStart)
             );
             if (adjBlock) {
