@@ -1425,8 +1425,8 @@
     // ==================== 團隊共用雲端設定（填好放上 GitHub，全隊同事開同一個 HTML 即自動同步！） ====================
     /* __TEAM_CLOUD_CONFIG_START__ */
     const DEFAULT_CLOUD_CONFIG = {
-      scriptUrl: "https://script.google.com/macros/s/AKfycbwCPeLp44Yue52mHDWS6DPj8P0lp68WaNan9jaEpXKbY-QiiSzDTZPRu5_lEL9TBNV9hA/exec",
-      passcode: "zoda"
+      scriptUrl: '', // ← 貼上 Apps Script 網址（https://script.google.com/macros/s/.../exec）
+      passcode: ''   // ← 貼上團隊密碼（對應 Code.gs 第 19 行 TEAM_PASSCODE）
     };
     /* __TEAM_CLOUD_CONFIG_END__ */
 
@@ -6257,6 +6257,7 @@
       block.end = fromMin(eM);
       carveOverlappingBlocks(person, block);
       mergeAdjacentSameType(person);
+      expandDutyToCoverBlocks(person);
       const surviving = findSurvivingBlock(person, bId, sM, eM, bType);
       if (mobileSel && mobileSel.kind === 'block' && mobileSel.staffId === person.id && surviving) {
         mobileSel.blockId = surviving.id;
@@ -6288,6 +6289,7 @@
       block.end = fromMin(eM);
       carveOverlappingBlocks(person, block);
       mergeAdjacentSameType(person);
+      expandDutyToCoverBlocks(person);
       const surviving = findSurvivingBlock(person, bId, sM, eM, bType);
       if (mobileSel && mobileSel.kind === 'block' && mobileSel.staffId === person.id && surviving) {
         mobileSel.blockId = surviving.id;
@@ -6295,6 +6297,29 @@
       saveState();
       renderAll();
       return surviving;
+    }
+
+    function getEffectiveShiftBounds(person) {
+      const duty = getDutyRange(person);
+      let effS = duty.start ? toMin(duty.start) : Infinity;
+      let effE = duty.end ? toMin(duty.end) : -Infinity;
+      for (const b of (person.blocks || [])) {
+        if (b && b.start && b.end && toMin(b.end) > toMin(b.start)) {
+          effS = Math.min(effS, toMin(b.start));
+          effE = Math.max(effE, toMin(b.end));
+        }
+      }
+      return (isFinite(effS) && isFinite(effE) && effE > effS) ? { startM: effS, endM: effE } : null;
+    }
+
+    function expandDutyToCoverBlocks(person) {
+      if (!person) return;
+      const duty = getDutyRange(person);
+      const bounds = getEffectiveShiftBounds(person);
+      if (!bounds) return;
+      if (!duty.start || !duty.end || bounds.startM < toMin(duty.start) || bounds.endM > toMin(duty.end)) {
+        setDutyRange(person, fromMin(bounds.startM), fromMin(bounds.endM));
+      }
     }
 
     function mobileDeleteBlock(person, blockId, reasonPrefix = '已刪除') {
@@ -6316,9 +6341,9 @@
     }
 
     // Smart Tap-to-Paint on Mobile Timetable (keeps 圖2 permanently visible — NO 圖1 popup bar!):
-    // - Photog / Sales on empty duty: fills ALL uncovered duty gaps (when no other role blocks exist besides lunch/break) OR the full tapped duty gap!
-    // - Photog / Sales on top of an existing role block: drops a 1h preset cleanly carving overlaps (Lunch stays protected!).
-    // - 備註 (6 options): opening setup -> top 30m of duty; closing / pack up -> bottom 30m of duty; others -> 30m at tapped time with blue drag handles!
+    // - Photog / Sales on empty duty: fills ONLY that single tapped duty segment!
+    // - Photog / Sales on top of an existing role block: drops a 1h preset cleanly carving overlaps (Lunch & Break stay protected!).
+    // - 備註 (6 options): opening setup -> TRUE top 30m of full shift; closing / pack up -> TRUE bottom 30m of full shift; others -> 30m at tapped time!
     function mobilePaintAt(staffId, tappedMin, opts = {}) {
       const person = state.staff.find(s => s.id === staffId);
       if (!person) return;
@@ -6327,29 +6352,36 @@
       const startBound = state.startHour * 60;
       const endBound = state.endHour * 60;
       const snappedM = Math.max(startBound, Math.min(endBound - 15, Math.floor(tappedMin / 15) * 15));
-      const duty = getDutyRange(person);
       const dayOp = getDayOpSchedule();
 
       // Case 1: ✨ 備註 (6 exact choices! One-shot: resets mobileBrush immediately after placing)
       if (role === 'other') {
         const preset = mobileNotePreset || OPENING_BUFFER_LABEL;
 
-        // opening setup -> automatically snap to TOP 30 mins of this colleague's duty!
+        // opening setup -> ALWAYS snap to the TRUE TOP 30 mins of this colleague's entire shift (no matter where in the column was tapped!)
         if (preset === OPENING_BUFFER_LABEL) {
+          const bounds = getEffectiveShiftBounds(person);
           let sM, eM;
-          if (duty.start && duty.end) {
-            sM = toMin(duty.start);
-            eM = Math.min(toMin(duty.end), sM + 30);
+          if (bounds) {
+            sM = bounds.startM;
+            eM = Math.min(bounds.endM, sM + 30);
           } else {
             sM = toMin(dayOp.openStart);
             eM = toMin(dayOp.openEnd);
           }
-          if (eM <= sM) eM = sM + 30;
+          if (eM <= sM) eM = Math.min(endBound, sM + 30);
           pushHistory();
+          // Remove any previous opening setup block on this colleague first so it never duplicates or sits in the middle
+          const prevOpen = (person.blocks || []).filter(b => b.type === 'other' && (b.label || '').toLowerCase() === OPENING_BUFFER_LABEL);
+          for (const old of prevOpen) {
+            person.blocks = person.blocks.filter(b => b.id !== old.id);
+            healVacatedSlot(person, toMin(old.start), toMin(old.end), null, 0);
+          }
           const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(eM), type: 'other', label: OPENING_BUFFER_LABEL };
           person.blocks.push(nb);
           carveOverlappingBlocks(person, nb);
           mergeAdjacentSameType(person);
+          expandDutyToCoverBlocks(person);
           const surv = findSurvivingBlock(person, nb.id, sM, eM, 'other');
           mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
           mobileBrush = 'select';
@@ -6359,22 +6391,30 @@
           return;
         }
 
-        // closing / pack up -> automatically snap to BOTTOM 30 mins of this colleague's duty!
+        // closing / pack up -> ALWAYS snap to the TRUE BOTTOM 30 mins of this colleague's entire shift (no matter where in the column was tapped!)
         if (preset === CLOSING_BUFFER_LABEL) {
+          const bounds = getEffectiveShiftBounds(person);
           let sM, eM;
-          if (duty.start && duty.end) {
-            eM = toMin(duty.end);
-            sM = Math.max(toMin(duty.start), eM - 30);
+          if (bounds) {
+            eM = bounds.endM;
+            sM = Math.max(bounds.startM, eM - 30);
           } else {
             sM = toMin(dayOp.closeStart);
             eM = toMin(dayOp.closeEnd);
           }
           if (eM <= sM) sM = Math.max(startBound, eM - 30);
           pushHistory();
+          // Remove any previous closing / pack up block on this colleague first so it never duplicates or sits in the middle
+          const prevClose = (person.blocks || []).filter(b => b.type === 'other' && (b.label || '').toLowerCase() === CLOSING_BUFFER_LABEL);
+          for (const old of prevClose) {
+            person.blocks = person.blocks.filter(b => b.id !== old.id);
+            healVacatedSlot(person, toMin(old.start), toMin(old.end), null, 0);
+          }
           const nb = { id: uid('b'), start: fromMin(sM), end: fromMin(eM), type: 'other', label: CLOSING_BUFFER_LABEL };
           person.blocks.push(nb);
           carveOverlappingBlocks(person, nb);
           mergeAdjacentSameType(person);
+          expandDutyToCoverBlocks(person);
           const surv = findSurvivingBlock(person, nb.id, sM, eM, 'other');
           mobileSel = surv ? { kind: 'block', staffId: person.id, blockId: surv.id } : null;
           mobileBrush = 'select';
@@ -8356,6 +8396,10 @@
         const personHdr = e.target.closest('[data-mt-person]');
         if (personHdr) {
           const sid = personHdr.dataset.mtPerson;
+          if (mobileBrush === 'other' && (mobileNotePreset === OPENING_BUFFER_LABEL || mobileNotePreset === CLOSING_BUFFER_LABEL)) {
+            mobilePaintAt(sid, state.startHour * 60, {});
+            return;
+          }
           if (mobileSel?.kind === 'person' && mobileSel.staffId === sid) {
             mobileSel = null;
           } else {
