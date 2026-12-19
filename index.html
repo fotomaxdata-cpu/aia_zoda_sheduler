@@ -6545,7 +6545,7 @@
           const isSalesMode = isIC || duty.mode === 'sales';
           const isPhotogMode = !isIC && duty.mode === 'photog';
           const gapCls = isSalesMode ? 'duty-gap-sales' : (isPhotogMode ? 'duty-gap-photog' : 'duty-gap-duty');
-          const fitTitle = isIC ? 'IC S' : (isPhotogMode ? 'Photog' : (isSalesMode ? 'Sales' : 'duty'));
+          const fitTitle = isIC ? 'IC Sales' : (isPhotogMode ? 'Photog' : (isSalesMode ? 'Sales' : 'duty'));
           const zoomTitle = isIC ? duty.label : (isPhotogMode ? 'Photog' : (isSalesMode ? 'Sales' : 'duty time'));
 
           for (const [gs, ge] of gaps) {
