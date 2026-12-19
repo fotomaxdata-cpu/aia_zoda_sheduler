@@ -1015,10 +1015,6 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border,#e2e8f0)]/70 text-xs">
               <div class="flex flex-wrap items-center gap-3">
                 <label class="flex items-center gap-1.5 cursor-pointer">
-                  <input id="opt-show-details" type="checkbox" class="accent-[var(--primary,#2563eb)]" />
-                  顯示時數總覽
-                </label>
-                <label class="flex items-center gap-1.5 cursor-pointer">
                   <input id="opt-show-notes" type="checkbox" class="accent-[var(--primary,#2563eb)]" />
                   顯示注意事項
                 </label>
@@ -3372,7 +3368,6 @@
       document.getElementById('select-end-hour').value = String(state.endHour);
       document.getElementById('input-min-photog').value = String(state.minPhotog ?? 2);
       document.getElementById('input-min-sales').value = String(state.minSales ?? 1);
-      document.getElementById('opt-show-details').checked = !!state.showDetails;
       document.getElementById('opt-show-notes').checked = !!state.showNotes;
 
       // Sync orientation toggles, PDF theme pills, logo button & dynamic print style
@@ -4209,8 +4204,8 @@
         cardBorder: '#cbd5e1',
         notesBg: '#ffffff',
         notesBorder: '#bae6fd',
-        notesHeaderBg: '#0f2942',
-        notesHeaderText: '#ffffff',
+        notesHeaderBg: '#fef3c7',
+        notesHeaderText: '#78350f',
         notesNumBg: '#0284c7',
         footerAccent: '#0369a1'
       },
@@ -4254,8 +4249,8 @@
         cardBorder: '#fecdd3',
         notesBg: '#ffffff',
         notesBorder: '#fecdd3',
-        notesHeaderBg: '#881337',
-        notesHeaderText: '#ffffff',
+        notesHeaderBg: '#fef3c7',
+        notesHeaderText: '#78350f',
         notesNumBg: '#e11d48',
         footerAccent: '#be123c'
       },
@@ -4297,8 +4292,8 @@
         cardBorder: '#cbd5e1',
         notesBg: '#ffffff',
         notesBorder: '#cbd5e1',
-        notesHeaderBg: '#0f172a',
-        notesHeaderText: '#ffffff',
+        notesHeaderBg: '#fef3c7',
+        notesHeaderText: '#78350f',
         notesNumBg: '#334155',
         footerAccent: '#334155'
       }
@@ -4849,6 +4844,9 @@
           drawRoundRect(targetCtx, PAD + 22, drawY + 15, hdrW, 34, 8);
           targetCtx.fillStyle = theme.notesHeaderBg;
           targetCtx.fill();
+          targetCtx.strokeStyle = '#fcd34d';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.stroke();
           targetCtx.fillStyle = theme.notesHeaderText;
           targetCtx.textAlign = 'center';
           targetCtx.textBaseline = 'middle';
@@ -4959,8 +4957,7 @@
       const STAFF_AREA_W = CONTENT_W - TIME_W - COV_W;
       const colW = STAFF_AREA_W / staffCount;
 
-      const staffSummaryRows = state.showDetails ? Math.ceil(all.length / 4) : 0;
-      const estDetailsH = staffSummaryRows > 0 ? Math.min(230, staffSummaryRows * 104 + 10) : 0;
+      const estDetailsH = 0;
       const estNotesH = state.showNotes && state.notes.some(n => n.trim()) ? 430 : 0;
       const bottomMargin = 62;
       const colHeaderH = 110;
@@ -5260,88 +5257,7 @@
         }
       };
 
-      // ---- 3. STAFF HOURS SUMMARY CARDS ----
-      if (state.showDetails && all.length > 0) {
-        const cols = 4;
-        const gap = 14;
-        const cardW = (CONTENT_W - gap * (cols - 1)) / cols;
-        const cardH = 90;
-        const rows = Math.ceil(all.length / cols);
-        ensureSpace(Math.min(rows * (cardH + gap), 220));
-
-        for (let r = 0; r < rows; r++) {
-          ensureSpace(cardH + gap);
-          const grp = all.slice(r * cols, (r + 1) * cols);
-          grp.forEach((person, cIdx) => {
-            const cx = PAD + cIdx * (cardW + gap);
-            const st = getStaffStats(person);
-            const lm = LUNCH_MODES[person.lunchMode] || LUNCH_MODES.none;
-            const isIC = person.group === 'ic';
-
-            ctx.save();
-            ctx.shadowColor = 'rgba(15, 41, 66, 0.05)';
-            ctx.shadowBlur = 10;
-            ctx.shadowOffsetY = 2;
-            drawRoundRect(ctx, cx, y, cardW, cardH, 12);
-            ctx.fillStyle = '#ffffff';
-            ctx.fill();
-            ctx.restore();
-
-            ctx.save();
-            drawRoundRect(ctx, cx, y, cardW, cardH, 12);
-            ctx.clip();
-            ctx.fillStyle = isIC ? theme.icStripe : theme.otherStripe;
-            ctx.fillRect(cx, y, 6, cardH);
-            ctx.restore();
-
-            drawRoundRect(ctx, cx, y, cardW, cardH, 12);
-            ctx.strokeStyle = theme.cardBorder;
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            let nx = cx + 18;
-            ctx.textBaseline = 'middle';
-            if (isIC) {
-              drawRoundRect(ctx, nx, y + 15, 36, 22, 6);
-              ctx.fillStyle = theme.icBadgeBg;
-              ctx.fill();
-              ctx.fillStyle = '#ffffff';
-              ctx.font = `700 13.5px ${FONT}`;
-              ctx.textAlign = 'center';
-              ctx.fillText('IC', nx + 18, y + 26.5);
-              ctx.textAlign = 'left';
-              nx += 44;
-            }
-            ctx.fillStyle = '#0f172a';
-            drawProTextFit(ctx, person.name, nx, y + 27, cardW - (nx - cx) - 110, '700', 21, 16, FONT);
-
-            ctx.font = `700 14.5px ${FONT}`;
-            const lw = ctx.measureText(lm.label).width + 18;
-            drawRoundRect(ctx, cx + cardW - lw - 12, y + 14, lw, 24, 999);
-            ctx.fillStyle = lm.badgeBg;
-            ctx.fill();
-            ctx.fillStyle = lm.badgeText;
-            ctx.textAlign = 'center';
-            ctx.fillText(lm.label, cx + cardW - lw / 2 - 12, y + 26.5);
-            ctx.textAlign = 'left';
-
-            const parts = [];
-            if (st.photog > 0) parts.push(`Photog ${fmtDuration(st.photog, true)}`);
-            if (st.sales > 0) parts.push(`Sales ${fmtDuration(st.sales, true)}`);
-            if (st.other > 0) parts.push(`備註 ${fmtDuration(st.other, true)}`);
-            if (isIC && person.otherTimeNote && parts.length === 0) {
-              parts.push(person.otherTimeNote.trim() || 'Sales');
-            }
-            if (st.brk > 0) parts.push(`休 ${fmtDuration(st.brk, true)}`);
-            ctx.fillStyle = '#334155';
-            drawProTextFit(ctx, parts.join(' · ') || '未編排時段', cx + 18, y + 63, cardW - 30, '600', 16.5, 13, FONT);
-          });
-          y += cardH + gap;
-        }
-        y += 4;
-      }
-
-      // ---- 4. BRIEFING NOTES BOX ----
+      // ---- 3. BRIEFING NOTES BOX (Total hours summary cards omitted from PDF per user request) ----
       const activeNotes = state.notes.filter(n => n.trim());
       if (state.showNotes && activeNotes.length > 0) {
         const notesLayout = drawEditorialNotesBox(ctx, PAD, y, CONTENT_W, activeNotes, FONT, theme);
@@ -5705,118 +5621,7 @@
         }
       };
 
-      // ---- 3. INDIVIDUAL COLLEAGUE QUICK-READ CARDS ----
-      if (state.showDetails && all.length > 0) {
-        const cols = 4;
-        const gap = 16;
-        const cardW = (CONTENT_W - gap * (cols - 1)) / cols;
-        const rowGroups = [];
-        for (let i = 0; i < all.length; i += cols) rowGroups.push(all.slice(i, i + cols));
-
-        const rowHeights = rowGroups.map(grp => {
-          let maxLines = 1;
-          for (const p of grp) {
-            const count = p.blocks.length + (p.otherTimeNote ? 1 : 0);
-            maxLines = Math.max(maxLines, count);
-          }
-          return 62 + Math.max(2, maxLines) * 27;
-        });
-
-        ensureSpace(Math.min(rowHeights.reduce((a, b) => a + b + 16, 0), 420));
-
-        rowGroups.forEach((grp, rIdx) => {
-          const ch = rowHeights[rIdx];
-          ensureSpace(ch + 16);
-
-          grp.forEach((person, cIdx) => {
-            const cx = PAD + cIdx * (cardW + gap);
-            const st = getStaffStats(person);
-            const lm = LUNCH_MODES[person.lunchMode] || LUNCH_MODES.none;
-            const isIC = person.group === 'ic';
-
-            ctx.save();
-            ctx.shadowColor = 'rgba(15, 41, 66, 0.05)';
-            ctx.shadowBlur = 10;
-            ctx.shadowOffsetY = 2;
-            drawRoundRect(ctx, cx, y, cardW, ch, 12);
-            ctx.fillStyle = '#ffffff';
-            ctx.fill();
-            ctx.restore();
-
-            ctx.save();
-            drawRoundRect(ctx, cx, y, cardW, ch, 12);
-            ctx.clip();
-            ctx.fillStyle = isIC ? theme.icStripe : theme.otherStripe;
-            ctx.fillRect(cx, y, 6, ch);
-            ctx.restore();
-
-            drawRoundRect(ctx, cx, y, cardW, ch, 12);
-            ctx.strokeStyle = theme.cardBorder;
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            let nx = cx + 18;
-            ctx.textBaseline = 'middle';
-            if (isIC) {
-              drawRoundRect(ctx, nx, y + 15, 36, 22, 6);
-              ctx.fillStyle = theme.icBadgeBg;
-              ctx.fill();
-              ctx.fillStyle = '#ffffff';
-              ctx.font = `700 13.5px ${FONT}`;
-              ctx.textAlign = 'center';
-              ctx.fillText('IC', nx + 18, y + 26.5);
-              ctx.textAlign = 'left';
-              nx += 44;
-            }
-            ctx.fillStyle = '#0f172a';
-            drawProTextFit(ctx, person.name, nx, y + 27, cardW - (nx - cx) - 114, '700', 21, 16, FONT);
-
-            ctx.font = `700 14.5px ${FONT}`;
-            const lw = ctx.measureText(lm.label).width + 18;
-            drawRoundRect(ctx, cx + cardW - lw - 14, y + 14, lw, 24, 999);
-            ctx.fillStyle = lm.badgeBg;
-            ctx.fill();
-            ctx.fillStyle = lm.badgeText;
-            ctx.textAlign = 'center';
-            ctx.fillText(lm.label, cx + cardW - lw / 2 - 14, y + 26.5);
-            ctx.textAlign = 'left';
-
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(cx + 16, y + 46);
-            ctx.lineTo(cx + cardW - 14, y + 46);
-            ctx.stroke();
-
-            let ly = y + 66;
-            for (const b of st.sorted) {
-              const info = SHIFT_TYPES[b.type] || SHIFT_TYPES.other;
-              const cs = SHIFT_CARD_STYLES[b.type] || SHIFT_CARD_STYLES.other;
-              const dur = fmtDuration(toMin(b.end) - toMin(b.start), true);
-              ctx.fillStyle = cs.dot;
-              ctx.beginPath();
-              ctx.arc(cx + 24, ly, 5, 0, Math.PI * 2);
-              ctx.fill();
-
-              ctx.fillStyle = '#0f172a';
-              ctx.font = `600 17.5px ${FONT}`;
-              ctx.fillText(`${b.start}–${b.end}`, cx + 38, ly);
-
-              ctx.fillStyle = info.softText;
-              drawProTextFit(ctx, `${b.label || info.label} (${dur})`, cx + 174, ly, cardW - 188, '600', 17.5, 13, FONT);
-              ly += 26;
-            }
-            if (person.otherTimeNote) {
-              ctx.fillStyle = '#065f46';
-              drawProTextFit(ctx, `其他時間: ${person.otherTimeNote}`, cx + 20, ly, cardW - 34, '600', 16.5, 13, FONT);
-            }
-          });
-
-          y += ch + 16;
-        });
-      }
-
-      // ---- 4. BRIEFING NOTES BOX ----
+      // ---- 3. BRIEFING NOTES BOX (Summary cards omitted from PDF per user request) ----
       const activeNotes = state.notes.filter(n => n.trim());
       if (state.showNotes && activeNotes.length > 0) {
         const notesLayout = drawEditorialNotesBox(ctx, PAD, y, CONTENT_W, activeNotes, FONT, theme);
@@ -6356,30 +6161,9 @@
 
       // Case 2: 📷 Photog / 💬 Sales (One-shot: resets mobileBrush immediately after placing)
       const info = SHIFT_TYPES[role] || SHIFT_TYPES.photog;
-      const otherRoleBlocks = (person.blocks || []).filter(b => b.type !== 'lunch' && b.type !== 'break');
 
-      // 2A: Tapped an uncovered empty duty gap -> eat the WHOLE empty duty span!
+      // 2A: Tapped an uncovered empty duty gap -> fill ONLY that single tapped duty segment [gS, gE]!
       if (opts.hitGapStart && opts.hitGapEnd) {
-        if (otherRoleBlocks.length === 0 && duty.start && duty.end) {
-          // Pure duty + lunch/break only -> fill ALL uncovered empty duty segments around lunch & break in 1 tap!
-          const allGaps = computeUncoveredGaps(person, toMin(duty.start), toMin(duty.end));
-          if (allGaps.length > 0) {
-            pushHistory();
-            for (const [gs, ge] of allGaps) {
-              if (ge > gs) {
-                person.blocks.push({ id: uid('b'), start: fromMin(gs), end: fromMin(ge), type: role, label: '' });
-              }
-            }
-            mergeAdjacentSameType(person);
-            mobileSel = null;
-            mobileBrush = 'select';
-            saveState();
-            renderAll();
-            showToast(`已填滿 ${person.name} 整個空 duty 時段 → ${info.label}`);
-            return;
-          }
-        }
-        // Colleague already has some other role block elsewhere -> fill the ENTIRE tapped empty duty gap [gs, ge]!
         const gS = toMin(opts.hitGapStart);
         const gE = toMin(opts.hitGapEnd);
         if (gE > gS) {
@@ -7560,9 +7344,6 @@
       });
 
       // Preview toggles
-      document.getElementById('opt-show-details').addEventListener('change', e => {
-        state.showDetails = e.target.checked; saveState(); renderPosterPreview();
-      });
       document.getElementById('opt-show-notes').addEventListener('change', e => {
         state.showNotes = e.target.checked; saveState(); renderPosterPreview();
       });
