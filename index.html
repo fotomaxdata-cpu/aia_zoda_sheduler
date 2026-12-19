@@ -437,12 +437,18 @@
     body.is-mobile-ui select {
       font-size: 16px;
     }
+    #toast {
+      z-index: 9999 !important;
+    }
     body.is-mobile-ui #toast {
-      top: calc(108px + env(safe-area-inset-top, 0px));
+      top: calc(16px + env(safe-area-inset-top, 0px));
       bottom: auto;
       left: 14px;
       right: 14px;
+      max-width: 520px;
+      margin: 0 auto;
       text-align: center;
+      z-index: 9999 !important;
     }
 
     #mobile-top-bar {
@@ -3107,11 +3113,13 @@
 
     function showToast(msg) {
       let text = msg;
-      if (pendingLunchShiftNote && text !== pendingLunchShiftNote) {
-        text = `${msg} · ${pendingLunchShiftNote}`;
-        pendingLunchShiftNote = '';
+      if (pendingRestShiftNotes.length > 0) {
+        const joined = pendingRestShiftNotes.join(' · ');
+        if (text !== joined) text = `${msg} · ${joined}`;
+        pendingRestShiftNotes = [];
       }
       const el = document.getElementById('toast');
+      if (!el) return;
       el.textContent = text;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
@@ -6985,8 +6993,8 @@
 
         <div class="grid grid-cols-2 gap-2">
           <button type="button" data-me-pdf class="py-2.5 px-2 rounded-xl bg-[#2563eb] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">📄 下載 PDF</button>
-          <button type="button" data-me-png class="py-2.5 px-2 rounded-xl bg-[#059669] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">🖼 儲存圖片 (PNG)</button>
-          <button type="button" data-me-wa class="py-2.5 px-2 rounded-xl bg-[#0f172a] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">💬 複製 WhatsApp</button>
+          <button type="button" data-me-png class="py-2.5 px-2 rounded-xl bg-[#0891b2] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">🖼 儲存圖片 (PNG)</button>
+          <button type="button" data-me-wa-share class="py-2.5 px-2 rounded-xl bg-[#16a34a] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">💬 傳送 WhatsApp</button>
           <button type="button" data-me-save-hist class="py-2.5 px-2 rounded-xl bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">☁ 存紀錄／雲端</button>
         </div>
 
@@ -7265,11 +7273,31 @@
       document.getElementById('btn-export-pdf').addEventListener('click', exportPdf);
       document.getElementById('btn-export-png').addEventListener('click', exportPng);
 
+      const flashCopyButtons = () => {
+        const targets = document.querySelectorAll('[data-md-nav="wa"], [data-me-wa], #btn-copy-text, #btn-copy-text-2');
+        targets.forEach(btn => {
+          if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+          if (!btn.dataset.origBg) btn.dataset.origBg = btn.style.background || '';
+          btn.innerHTML = '<span>✅</span><span>已複製！</span>';
+          btn.style.background = '#059669';
+          clearTimeout(btn._copyFlashTimer);
+          btn._copyFlashTimer = setTimeout(() => {
+            if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+            btn.style.background = btn.dataset.origBg || '';
+          }, 1800);
+        });
+      };
+
+      const onCopySuccess = () => {
+        flashCopyButtons();
+        showToast('✅ 已複製文字版更表！可直接貼上 WhatsApp（已自動存檔）');
+      };
+
       const copyTextHandler = () => {
         upsertHistoryRecord(state, { silent: true });
         const txt = generateWhatsAppText();
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(() => showToast('已複製 WhatsApp 文字版更表（並已存檔到歷史紀錄）！')).catch(() => fallbackCopy(txt));
+          navigator.clipboard.writeText(txt).then(onCopySuccess).catch(() => fallbackCopy(txt));
         } else {
           fallbackCopy(txt);
         }
@@ -7277,11 +7305,20 @@
       function fallbackCopy(txt) {
         const ta = document.createElement('textarea');
         ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;font-size:16px;opacity:0;';
         document.body.appendChild(ta);
+        ta.focus();
         ta.select();
-        document.execCommand('copy');
+        try { ta.setSelectionRange(0, txt.length); } catch {}
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch {}
         document.body.removeChild(ta);
-        showToast('已複製 WhatsApp 文字版更表（並已存檔到歷史紀錄）！');
+        if (ok) {
+          onCopySuccess();
+        } else {
+          showToast('⚠ 瀏覽器未能自動複製，請到「預覽／設定」手動複製');
+        }
       }
       document.getElementById('btn-copy-text').addEventListener('click', copyTextHandler);
       document.getElementById('btn-copy-text-2').addEventListener('click', copyTextHandler);
@@ -8451,6 +8488,24 @@
         if (themeBtn) { state.pdfTheme = themeBtn.dataset.meTheme; saveState(); renderAll(); return; }
         if (e.target.closest('[data-me-pdf]')) { exportPdf(); return; }
         if (e.target.closest('[data-me-png]')) { exportPng(); return; }
+        if (e.target.closest('[data-me-wa-share]')) {
+          if (!state.staff || state.staff.length === 0) {
+            showToast('空白更表未有內容，請先新增同事或載入紀錄');
+            return;
+          }
+          upsertHistoryRecord(state, { silent: true });
+          const txt = generateWhatsAppText();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).catch(() => {});
+          }
+          const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`;
+          const win = window.open(waUrl, '_blank', 'noopener');
+          if (!win) {
+            window.location.href = waUrl;
+          }
+          showToast('✅ 已複製文字並開啟 WhatsApp！');
+          return;
+        }
         if (e.target.closest('[data-me-wa]')) {
           if (!state.staff || state.staff.length === 0) {
             showToast('空白更表未有內容，請先新增同事或載入紀錄');
