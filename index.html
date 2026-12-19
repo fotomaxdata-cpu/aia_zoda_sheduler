@@ -428,7 +428,7 @@
     body:not(.is-mobile-ui) #mobile-direct-dock { display: none !important; }
 
     body.is-mobile-ui {
-      padding-bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px));
       background: #f2f2f7;
     }
     body.is-mobile-ui input[type="text"],
@@ -438,7 +438,8 @@
       font-size: 16px;
     }
     body.is-mobile-ui #toast {
-      bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+      top: calc(108px + env(safe-area-inset-top, 0px));
+      bottom: auto;
       left: 14px;
       right: 14px;
       text-align: center;
@@ -1039,42 +1040,44 @@
   <!-- ==================== MOBILE DIRECT TIMETABLE SHELL ==================== -->
   <div id="mobile-shell" class="max-w-[560px] mx-auto min-h-screen flex flex-col">
     <!-- Compact Sticky Mobile Top Bar -->
-    <div id="mobile-top-bar" class="px-2.5 py-2 space-y-1.5">
-      <div class="flex items-center justify-between gap-1.5">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white flex items-center justify-center font-extrabold text-[11px] shrink-0">IC</div>
-          <button id="m-btn-date-pick" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-xs font-extrabold text-[#0f172a] tabular-nums shrink-0 whitespace-nowrap cursor-pointer" title="點擊更改日期">
-            <span id="m-header-date">19/12 (六)</span>
-            <span class="text-[10px] text-[#64748b]">▾</span>
-          </button>
-          <input id="m-hidden-date" type="date" class="sr-only" aria-label="更改更表日期" />
-          <button id="m-btn-next-day" type="button" class="h-7 px-1.5 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] text-[11px] font-bold text-[#475569] shrink-0 cursor-pointer">+1日</button>
+    <div id="mobile-top-bar">
+      <div class="px-2.5 py-2 space-y-1.5">
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white flex items-center justify-center font-extrabold text-[11px] shrink-0">IC</div>
+            <button id="m-btn-date-pick" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-xs font-extrabold text-[#0f172a] tabular-nums shrink-0 whitespace-nowrap cursor-pointer" title="點擊更改日期">
+              <span id="m-header-date">19/12 (六)</span>
+              <span class="text-[10px] text-[#64748b]">▾</span>
+            </button>
+            <input id="m-hidden-date" type="date" class="sr-only" aria-label="更改更表日期" />
+            <button id="m-btn-next-day" type="button" class="h-7 px-1.5 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] text-[11px] font-bold text-[#475569] shrink-0 cursor-pointer">+1日</button>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="m-btn-undo" type="button" title="復原上一步" class="w-7 h-7 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] text-[#334155] flex items-center justify-center text-sm font-bold disabled:opacity-35 cursor-pointer">↶</button>
+            <button id="m-btn-history" type="button" title="歷史更表與雲端同步" class="h-7 px-2 rounded-lg border border-[#0284c7]/35 bg-[#f0f9ff] text-[#0369a1] flex items-center gap-1 text-[11px] font-bold cursor-pointer">
+              <span id="m-cloud-dot" class="w-1.5 h-1.5 rounded-full bg-[#94a3b8]"></span>
+              <span>紀錄</span>
+              <span id="m-history-count" class="px-1 rounded bg-[#0284c7]/15 text-[#0369a1] text-[10px] font-extrabold tabular-nums">0</span>
+            </button>
+            <button id="m-btn-switch-desktop" type="button" title="切換回電腦完整時間軸版" class="h-7 px-2 rounded-lg border border-[#e2e8f0] bg-[#ffffff] text-[#475569] text-[11px] font-bold cursor-pointer">電腦版</button>
+          </div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="m-btn-undo" type="button" title="復原上一步" class="w-7 h-7 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] text-[#334155] flex items-center justify-center text-sm font-bold disabled:opacity-35 cursor-pointer">↶</button>
-          <button id="m-btn-history" type="button" title="歷史更表與雲端同步" class="h-7 px-2 rounded-lg border border-[#0284c7]/35 bg-[#f0f9ff] text-[#0369a1] flex items-center gap-1 text-[11px] font-bold cursor-pointer">
-            <span id="m-cloud-dot" class="w-1.5 h-1.5 rounded-full bg-[#94a3b8]"></span>
-            <span>紀錄</span>
-            <span id="m-history-count" class="px-1 rounded bg-[#0284c7]/15 text-[#0369a1] text-[10px] font-extrabold tabular-nums">0</span>
-          </button>
-          <button id="m-btn-switch-desktop" type="button" title="切換回電腦完整時間軸版" class="h-7 px-2 rounded-lg border border-[#e2e8f0] bg-[#ffffff] text-[#475569] text-[11px] font-bold cursor-pointer">電腦版</button>
+
+        <!-- Compact Live Controls Ribbon right above the timetable -->
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1 min-w-0">
+            <button id="m-btn-zoom-toggle" type="button" class="h-7 px-2 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] text-[11px] font-bold text-[#334155] shrink-0 cursor-pointer">🔍 大格易撳</button>
+            <button id="m-btn-add-staff" type="button" class="h-7 px-2.5 rounded-lg bg-[#2563eb] text-white text-[11px] font-extrabold shrink-0 cursor-pointer">+ 同事</button>
+            <span id="m-header-stats" class="text-[10.5px] font-bold text-[#64748b] tabular-nums truncate pl-0.5">0人</span>
+          </div>
+          <button id="m-btn-cov-status" type="button" class="h-7 px-2 rounded-full border text-[11px] font-extrabold shrink-0 cursor-pointer bg-[#f8fafc] border-[#e2e8f0] text-[#64748b]">空白更表</button>
         </div>
       </div>
 
-      <!-- Compact Live Controls Ribbon right above the timetable -->
-      <div class="flex items-center justify-between gap-1.5">
-        <div class="flex items-center gap-1 min-w-0">
-          <button id="m-btn-zoom-toggle" type="button" class="h-7 px-2 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] text-[11px] font-bold text-[#334155] shrink-0 cursor-pointer">🔍 大格易撳</button>
-          <button id="m-btn-add-staff" type="button" class="h-7 px-2 rounded-lg bg-[#2563eb] text-white text-[11px] font-bold shrink-0 cursor-pointer">+ 同事</button>
-          <span id="m-header-stats" class="text-[10.5px] font-bold text-[#64748b] tabular-nums truncate pl-0.5">0人</span>
-        </div>
-        <button id="m-btn-cov-status" type="button" class="h-7 px-2 rounded-full border text-[11px] font-extrabold shrink-0 cursor-pointer bg-[#f8fafc] border-[#e2e8f0] text-[#64748b]">空白更表</button>
+      <!-- Dynamic 1-Line Context Guide Strip (nested inside sticky header so it never clips!) -->
+      <div id="m-guide-bar" class="px-3 py-1 bg-[#eff6ff]/90 border-t border-[#dbeafe] text-[10.5px] font-semibold text-[#1e40af] flex items-center justify-between gap-2">
+        <span id="m-guide-text" class="truncate">👆 點<b>+ 同事</b>即加欄 · 下面揀人名＋預設時段即搞掂</span>
       </div>
-    </div>
-
-    <!-- Dynamic 1-Line Context Guide Strip -->
-    <div id="m-guide-bar" class="px-3 py-1 bg-[#eff6ff]/85 border-b border-[#dbeafe] text-[10.5px] font-semibold text-[#1e40af] flex items-center justify-between gap-2">
-      <span id="m-guide-text" class="truncate">👆 點<b>同事名</b>設返工飯休 · 點<b>格仔</b>直接拖拉微調 · 下面揀畫筆一按即畫</span>
     </div>
 
     <!-- LIVE INTERACTIVE VISUAL PORTRAIT TIMETABLE -->
@@ -2756,24 +2759,171 @@
       return { sorted, photog, sales, icSales, lunch, brk, other, workMins, spanStart, spanEnd, overlaps };
     }
 
+    // ==================== CREW NAME DIRECTORY & WEEKDAY/WEEKEND OPERATION BUFFER ====================
+    const CREW_DIR_KEY = 'aia_zoda_crew_directory_v1';
+    const DEFAULT_CREW_NAMES = ['Anita', 'Anthony', 'Ashley', 'Kelvin', 'Ivan', 'Rebecca', 'Jophy', 'John'];
+    const SHIFT_TIME_PRESETS = [
+      ['10:30', '16:30'],
+      ['10:30', '19:30'],
+      ['11:30', '17:30'],
+      ['11:30', '20:30'],
+      ['12:00', '21:00'],
+      ['13:00', '22:00'],
+      ['14:00', '23:00'],
+      ['16:00', '22:00'],
+      ['17:00', '23:00']
+    ];
+    const OPENING_BUFFER_LABEL = 'opening setup';
+    const CLOSING_BUFFER_LABEL = 'closing / pack up';
+
+    function loadCrewDirectory() {
+      try {
+        const raw = localStorage.getItem(CREW_DIR_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.map(x => String(x || '').trim()).filter(Boolean);
+          }
+        }
+      } catch (e) {}
+      return [...DEFAULT_CREW_NAMES];
+    }
+
+    let crewDirectory = loadCrewDirectory();
+
+    function saveCrewDirectory() {
+      try {
+        localStorage.setItem(CREW_DIR_KEY, JSON.stringify(crewDirectory));
+      } catch (e) {}
+    }
+
+    function addCrewDirectoryName(rawName) {
+      const clean = String(rawName || '').trim();
+      if (!clean) return false;
+      const exists = crewDirectory.some(n => n.toLowerCase() === clean.toLowerCase());
+      if (!exists) {
+        crewDirectory.push(clean);
+        saveCrewDirectory();
+      }
+      return true;
+    }
+
+    function removeCrewDirectoryName(targetName) {
+      crewDirectory = crewDirectory.filter(n => n !== targetName);
+      saveCrewDirectory();
+    }
+
+    function bulkAddCrewDirectoryNames(rawText) {
+      const tokens = String(rawText || '').split(/[\n,，、;/]+/).map(x => x.trim()).filter(Boolean);
+      let added = 0;
+      for (const tok of tokens) {
+        if (!crewDirectory.some(n => n.toLowerCase() === tok.toLowerCase())) {
+          crewDirectory.push(tok);
+          added++;
+        }
+      }
+      if (added > 0) saveCrewDirectory();
+      return added;
+    }
+
+    // Weekday (Mon-Thu): 11:00-11:30 opening setup, 11:30 operation, 22:00-22:30 closing / pack up
+    // Weekend (Fri-Sun): 10:00-10:30 opening setup, 10:30 operation, 22:30-23:00 closing / pack up
+    function getDayOpSchedule(isoDate = state.date) {
+      const parts = String(isoDate || getTodayIso()).split('-').map(Number);
+      const d = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date();
+      const dow = isNaN(d.getTime()) ? 6 : d.getDay(); // 0=Sun, 1=Mon..4=Thu, 5=Fri, 6=Sat
+      const isWeekend = dow === 0 || dow === 5 || dow === 6;
+      if (isWeekend) {
+        return {
+          isWeekend: true,
+          dayTag: '五至日',
+          openStart: '10:00',
+          openEnd: '10:30',
+          opStart: '10:30',
+          opEnd: '22:30',
+          closeStart: '22:30',
+          closeEnd: '23:00'
+        };
+      }
+      return {
+        isWeekend: false,
+        dayTag: '一至四',
+        openStart: '11:00',
+        openEnd: '11:30',
+        opStart: '11:30',
+        opEnd: '22:00',
+        closeStart: '22:00',
+        closeEnd: '22:30'
+      };
+    }
+
+    function hasPersonBufferBlock(person, kind) {
+      if (!person || !Array.isArray(person.blocks)) return null;
+      const op = getDayOpSchedule();
+      const lbl = kind === 'open' ? OPENING_BUFFER_LABEL : CLOSING_BUFFER_LABEL;
+      const tStart = kind === 'open' ? op.openStart : op.closeStart;
+      const tEnd = kind === 'open' ? op.openEnd : op.closeEnd;
+      return person.blocks.find(b =>
+        (b.label || '').toLowerCase() === lbl ||
+        (b.type === 'other' && b.start === tStart && b.end === tEnd)
+      ) || null;
+    }
+
+    function togglePersonBufferBlock(person, kind) {
+      if (!person) return;
+      const op = getDayOpSchedule();
+      const lbl = kind === 'open' ? OPENING_BUFFER_LABEL : CLOSING_BUFFER_LABEL;
+      const tStart = kind === 'open' ? op.openStart : op.closeStart;
+      const tEnd = kind === 'open' ? op.openEnd : op.closeEnd;
+      const existing = hasPersonBufferBlock(person, kind);
+
+      pushHistory();
+      if (existing) {
+        const origS = toMin(existing.start);
+        const origE = toMin(existing.end);
+        person.blocks = person.blocks.filter(b => b.id !== existing.id);
+        healVacatedSlot(person, origS, origE, null, 0);
+        mergeAdjacentSameType(person);
+        saveState();
+        renderAll();
+        showToast(`已移除 ${person.name} 嘅 ${lbl}`);
+        return;
+      }
+
+      // Ensure visible timeline covers the opening/closing buffer hours cleanly
+      if (toMin(tStart) < state.startHour * 60) state.startHour = Math.floor(toMin(tStart) / 60);
+      if (toMin(tEnd) > state.endHour * 60) state.endHour = Math.ceil(toMin(tEnd) / 60);
+
+      // Expand colleague's duty span to cover opening/closing buffer automatically
+      const duty = getDutyRange(person);
+      if (duty.start && duty.end) {
+        const curS = toMin(duty.start);
+        const curE = toMin(duty.end);
+        const nextS = kind === 'open' ? Math.min(curS, toMin(tStart)) : curS;
+        const nextE = kind === 'close' ? Math.max(curE, toMin(tEnd)) : curE;
+        setDutyRange(person, fromMin(nextS), fromMin(nextE));
+      } else {
+        if (kind === 'open') {
+          setDutyRange(person, tStart, op.isWeekend ? '19:30' : '20:30');
+        } else {
+          setDutyRange(person, op.isWeekend ? '14:00' : '13:30', tEnd);
+        }
+      }
+
+      const nb = { id: uid('b'), start: tStart, end: tEnd, type: 'other', label: lbl };
+      person.blocks.push(nb);
+      carveOverlappingBlocks(person, nb);
+      mergeAdjacentSameType(person);
+      saveState();
+      renderAll();
+      showToast(`已加入 ${person.name}：${tStart}–${tEnd} ${lbl}`);
+    }
+
     function computeCoverage() {
       const startM = state.startHour * 60;
       const endM = state.endHour * 60;
-      const slots = [];
-      // Find operating span across all staff (including IC & staff duty spans)
-      let opStart = endM, opEnd = startM;
-      for (const s of state.staff) {
-        const dr = getDutyRange(s);
-        if (dr.start && dr.end) {
-          opStart = Math.min(opStart, toMin(dr.start));
-          opEnd = Math.max(opEnd, toMin(dr.end));
-        }
-        for (const b of s.blocks) {
-          opStart = Math.min(opStart, toMin(b.start));
-          opEnd = Math.max(opEnd, toMin(b.end));
-        }
-      }
-      if (opStart >= opEnd) { opStart = startM; opEnd = endM; }
+      const rawSlots = [];
+      let firstOp = null, lastOp = null;
 
       for (let t = startM; t < endM; t += 15) {
         let p = 0, s = 0;
@@ -2797,17 +2947,24 @@
             }
           }
         }
-        const active = t >= opStart && t < opEnd;
-        slots.push({
-          t,
-          label: fromMin(t),
-          photog: p,
-          sales: s,
-          active,
-          lowPhotog: active && p < (state.minPhotog || 0),
-          lowSales: active && s < (state.minSales || 0)
-        });
+        if (p > 0 || s > 0) {
+          if (firstOp === null) firstOp = t;
+          lastOp = t;
+        }
+        rawSlots.push({ t, label: fromMin(t), photog: p, sales: s });
       }
+
+      const opStart = firstOp !== null ? firstOp : startM;
+      const opEnd = lastOp !== null ? (lastOp + 15) : endM;
+      const slots = rawSlots.map(sl => {
+        const active = firstOp !== null && sl.t >= opStart && sl.t < opEnd;
+        return {
+          ...sl,
+          active,
+          lowPhotog: active && sl.photog < (state.minPhotog || 0),
+          lowSales: active && sl.sales < (state.minSales || 0)
+        };
+      });
       return { slots, opStart, opEnd };
     }
 
@@ -6159,24 +6316,94 @@
         }
       }
       if (guideText && guideBar) {
+        const dayOp = getDayOpSchedule();
         if (all.length === 0) {
-          guideBar.className = 'px-3 py-1 bg-[#f8fafc] border-b border-[#e2e8f0] text-[10.5px] font-semibold text-[#475569] flex items-center justify-between gap-2';
-          guideText.innerHTML = '✨ 全新空白更表 · 先加同事或撳上方<b>「紀錄」</b>載入舊更表';
+          guideBar.className = 'px-3 py-1 bg-[#f8fafc] border-t border-[#e2e8f0] text-[10.5px] font-semibold text-[#475569] flex items-center justify-between gap-2';
+          guideText.innerHTML = `📅 ${dayOp.dayTag}（開檔 ${dayOp.openStart} · 正式 ${dayOp.opStart}–${dayOp.opEnd} · 收檔 ${dayOp.closeEnd}）`;
         } else if (mobileSel?.kind === 'block') {
-          guideBar.className = 'px-3 py-1 bg-[#eff6ff] border-b border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] flex items-center justify-between gap-2';
+          guideBar.className = 'px-3 py-1 bg-[#eff6ff] border-t border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] flex items-center justify-between gap-2';
           guideText.innerHTML = '🔵 <b>拖藍色圓點</b>拉長短 · <b>拖格仔</b>上下移 · 或用下面單行掣即改';
         } else if (mobileSel?.kind === 'person') {
-          guideBar.className = 'px-3 py-1 bg-[#eef2ff] border-b border-[#c7d2fe] text-[10.5px] font-bold text-[#4338ca] flex items-center justify-between gap-2';
-          guideText.innerHTML = '👤 下面直接改<b>返工放工</b>、<b>帶飯/出外</b>同<b>主崗位</b>（上方時間表實時郁）';
+          guideBar.className = 'px-3 py-1 bg-[#eef2ff] border-t border-[#c7d2fe] text-[10.5px] font-bold text-[#4338ca] flex items-center justify-between gap-2';
+          guideText.innerHTML = `👤 下面揀<b>人名</b>＋<b>預設時段</b>＋<b>開／收檔</b>（${dayOp.dayTag}：開 ${dayOp.openStart} / 收 ${dayOp.closeEnd}）`;
         } else if (mobileBrush !== 'select') {
           const bNames = { photog: '📷 Photog', sales: '💬 Sales', lunch: '🍱 Lunch', break: '☕ Break', other: '✨ 備註' };
-          guideBar.className = 'px-3 py-1 bg-[#ecfdf5] border-b border-[#6ee7b7] text-[10.5px] font-bold text-[#047857] flex items-center justify-between gap-2';
+          guideBar.className = 'px-3 py-1 bg-[#ecfdf5] border-t border-[#6ee7b7] text-[10.5px] font-bold text-[#047857] flex items-center justify-between gap-2';
           guideText.innerHTML = `🎨 畫筆：直接點時間表即放 <b>${bNames[mobileBrush] || mobileBrush}</b>（點「選取」返去拖拉）`;
         } else {
-          guideBar.className = 'px-3 py-1 bg-[#eff6ff]/85 border-b border-[#dbeafe] text-[10.5px] font-semibold text-[#1e40af] flex items-center justify-between gap-2';
-          guideText.innerHTML = '👆 點<b>同事名</b>改返工飯休 · 點<b>格仔</b>直接拖拉微調 · 下面揀畫筆一按即畫';
+          guideBar.className = 'px-3 py-1 bg-[#eff6ff]/90 border-t border-[#dbeafe] text-[10.5px] font-semibold text-[#1e40af] flex items-center justify-between gap-2';
+          guideText.innerHTML = `📅 ${dayOp.dayTag} ${dayOp.opStart}–${dayOp.opEnd} · 點<b>+同事</b>加欄 · 點<b>同事名</b>改時段`;
         }
       }
+    }
+
+    function isPlaceholderStaffName(name) {
+      const s = String(name || '').trim();
+      return !s || /^(未選(\s*IC)?|同事\s*\d+)$/.test(s);
+    }
+
+    function mobileQuickAddColumn(defaultGroup = 'others') {
+      const isIC = defaultGroup === 'ic';
+      const nextNum = state.staff.length + 1;
+      pushHistory();
+      const newPerson = {
+        id: uid('st'),
+        name: isIC ? '未選 IC' : `同事 ${nextNum}`,
+        group: isIC ? 'ic' : 'others',
+        lunchMode: isIC ? 'out' : 'bring',
+        otherTimeNote: isIC ? 'sales' : '',
+        icStart: '',
+        icEnd: '',
+        dutyStart: '',
+        dutyEnd: '',
+        dutyMode: isIC ? 'sales' : 'photog',
+        blocks: []
+      };
+      state.staff.push(newPerson);
+      mobileBrush = 'select';
+      mobileSel = { kind: 'person', staffId: newPerson.id, namePickOpen: true, manageCrew: false };
+      saveState();
+      renderAll();
+      // Scroll timetable horizontally to reveal the newly added column cleanly
+      requestAnimationFrame(() => {
+        const box = document.getElementById('m-tt-scroll-box');
+        if (box) box.scrollLeft = box.scrollWidth;
+      });
+      showToast('已加新欄！請喺下面直接揀人名同預設時段');
+    }
+
+    function mobileApplyDutyPreset(person, startStr, endStr) {
+      if (!person || !startStr || !endStr) return;
+      const sM = toMin(startStr);
+      const eM = toMin(endStr);
+      if (eM <= sM) return;
+      pushHistory();
+      if (sM < state.startHour * 60) state.startHour = Math.floor(sM / 60);
+      if (eM > state.endHour * 60) state.endHour = Math.ceil(eM / 60);
+
+      const hadDuty = !!(getDutyRange(person).start && getDutyRange(person).end);
+      setDutyRange(person, startStr, endStr);
+      if (person.group === 'ic' && (!person.otherTimeNote || !person.otherTimeNote.trim())) {
+        person.otherTimeNote = 'sales';
+      }
+
+      // Smart lunch/break sync: <=6h shift defaults to 無飯 (30m break); >6h shift keeps/generates Lunch+Break inside span!
+      const shiftDur = eM - sM;
+      const hasLunchOrBreak = (person.blocks || []).some(b => b.type === 'lunch' || b.type === 'break');
+      if (!hadDuty || !hasLunchOrBreak) {
+        const autoMode = shiftDur <= 360 ? 'none' : (person.lunchMode && person.lunchMode !== 'none' ? person.lunchMode : (person.group === 'ic' ? 'out' : 'bring'));
+        syncLunchAndBreakBlocks(person, autoMode);
+      } else {
+        // Re-clamp existing lunch/break cleanly inside the new shift span if they fall outside
+        const outOfBounds = (person.blocks || []).some(b => (b.type === 'lunch' || b.type === 'break') && (toMin(b.start) < sM || toMin(b.end) > eM));
+        if (outOfBounds) {
+          const targetMode = shiftDur <= 360 ? 'none' : (person.lunchMode || 'bring');
+          syncLunchAndBreakBlocks(person, targetMode);
+        }
+      }
+      saveState();
+      renderAll();
+      showToast(`${person.name}：${startStr}–${endStr} (${fmtDuration(shiftDur, true)})`);
     }
 
     function fmtShortSpan(s, e) {
@@ -6213,7 +6440,7 @@
       let html = `<div class="m-tt-scroll relative" id="m-tt-scroll-box">`;
       html += `<div style="min-width:${timeColW + covColW + all.length * minStaffW}px">`;
 
-      // Sticky Staff Header Row (Tap ANY colleague header -> Slim 2-Row Inline Dock!)
+      // Sticky Staff Header Row (Tap ANY colleague header -> All-in-One Bottom Setup Dock!)
       html += `<div class="flex border-b border-[#cbd5e1] bg-[#f8fafc] sticky top-0 z-20">`;
       html += `<div class="m-tt-sticky-left shrink-0 flex items-center justify-center text-[9.5px] font-bold text-[#64748b] py-1.5" style="width:${timeColW}px">時段</div>`;
 
@@ -6227,14 +6454,15 @@
           ? 'bg-[#10b981]'
           : (duty.mode === 'photog' ? 'bg-[#3b82f6]' : 'bg-[#94a3b8]');
         const spanTxt = fmtShortSpan(duty.start, duty.end);
+        const isUnnamed = isPlaceholderStaffName(person.name);
 
         html += `<button type="button" data-mt-person="${person.id}" class="m-tt-col-hdr flex-1 border-r border-[#e2e8f0] px-0.5 py-1.5 flex flex-col items-center justify-center gap-0.5 text-center ${isIC ? 'bg-[#4f46e5]/[0.07]' : 'bg-[#f8fafc]'} ${isColSelected ? 'm-tt-col-active' : ''}" style="min-width:${minStaffW}px" title="點擊於下方直接調整 ${escHtml(person.name)}">
-          <span class="${isZoom ? 'text-xs' : 'text-[10px] tracking-tight'} font-extrabold text-[#0f172a] truncate leading-tight max-w-full">${escHtml(person.name)}</span>
+          <span class="${isZoom ? 'text-xs' : 'text-[10px] tracking-tight'} font-extrabold ${isUnnamed ? 'text-[#2563eb]' : 'text-[#0f172a]'} truncate leading-tight max-w-full">${escHtml(person.name)}</span>
           <div class="flex items-center justify-center gap-0.5 max-w-full">
             ${isIC ? '<span class="px-1 rounded text-[8px] font-extrabold bg-[#4f46e5] text-white leading-tight shrink-0">IC</span>' : `<span class="w-1.5 h-1.5 rounded-full ${modeDot} shrink-0"></span>`}
             <span class="px-1 rounded text-[8px] font-bold leading-tight whitespace-nowrap" style="background:${lm.badgeBg};color:${lm.badgeText}">${lmShort}</span>
           </div>
-          <span class="${isZoom ? 'text-[10px]' : 'text-[8px] tracking-tighter'} font-semibold text-[#64748b] tabular-nums leading-none whitespace-nowrap">${spanTxt}</span>
+          <span class="${isZoom ? 'text-[10px]' : 'text-[8px] tracking-tighter'} font-semibold ${!duty.start ? 'text-[#2563eb]' : 'text-[#64748b]'} tabular-nums leading-none whitespace-nowrap">${spanTxt}</span>
         </button>`;
       }
 
@@ -6265,13 +6493,22 @@
         const st = getStaffStats(person);
         const duty = getDutyRange(person);
         const isColSelected = mobileSel && mobileSel.staffId === person.id && mobileSel.kind === 'person';
+        const isBlankCol = !duty.start && !duty.end && st.sorted.length === 0;
 
-        html += `<div class="flex-1 relative border-r border-[#e2e8f0] ${isIC ? 'bg-[#4f46e5]/[0.025]' : ''} ${isColSelected ? 'bg-[#2563eb]/[0.045]' : ''}" style="min-width:${minStaffW}px" data-mt-lane="${person.id}">`;
+        html += `<div class="flex-1 relative border-r border-[#e2e8f0] ${isIC ? 'bg-[#4f46e5]/[0.025]' : ''} ${isColSelected ? 'bg-[#2563eb]/[0.045]' : ''}" style="min-width:${minStaffW}px" data-mt-lane="${person.id}" data-mt-blank="${isBlankCol ? '1' : '0'}">`;
 
         // Hour & half-hour gridlines
         for (let h = state.startHour; h < state.endHour; h++) {
           html += `<div class="absolute left-0 right-0 border-t border-[#e2e8f0] pointer-events-none" style="top:${yOf(h * 60)}px"></div>`;
           html += `<div class="absolute left-0 right-0 border-t border-dashed border-[#e2e8f0]/60 pointer-events-none" style="top:${yOf(h * 60 + 30)}px"></div>`;
+        }
+
+        // Inviting 1-tap prompt card when colleague has no shift time yet
+        if (isBlankCol) {
+          html += `<button type="button" data-mt-blank-col="${person.id}" class="absolute left-1 right-1 rounded-xl border-2 border-dashed ${isColSelected ? 'border-[#2563eb] bg-[#eff6ff]/90 text-[#1d4ed8]' : 'border-[#cbd5e1] bg-[#f8fafc]/90 text-[#64748b]'} flex flex-col items-center justify-center gap-1 text-center px-1 cursor-pointer z-10" style="top:18px;height:132px">
+            <span class="text-base leading-none font-extrabold">＋</span>
+            <span class="${isZoom ? 'text-[11px]' : 'text-[9px]'} font-extrabold leading-tight">點設返工時段</span>
+          </button>`;
         }
 
         // Uncovered Diagonal Base Gap Cards
@@ -6331,7 +6568,9 @@
           const durTxt = fmtDuration(durMins, true);
           const info = SHIFT_TYPES[b.type] || SHIFT_TYPES.other;
           const fullTitle = b.label || info.label;
-          const shortTitle = b.label ? b.label : (b.type === 'break' ? 'Brk' : (b.type === 'lunch' ? 'Lunch' : (b.type === 'photog' ? 'Photog' : (b.type === 'sales' ? 'Sales' : '備註'))));
+          const shortTitle = b.label
+            ? (b.label === OPENING_BUFFER_LABEL ? 'Opening' : (b.label === CLOSING_BUFFER_LABEL ? 'Closing' : b.label))
+            : (b.type === 'break' ? 'Brk' : (b.type === 'lunch' ? 'Lunch' : (b.type === 'photog' ? 'Photog' : (b.type === 'sales' ? 'Sales' : '備註'))));
           const lay = ovLayout.get(b.id) || { col: 0, cols: 1 };
           const hStyle = lay.cols > 1
             ? `left:calc(${(lay.col / lay.cols) * 100}% + 1.5px);width:calc(${(1 / lay.cols) * 100}% - 3px);`
@@ -6428,6 +6667,8 @@
           const noteRowHtml = mobileSel.noteOpen ? `
             <div class="pt-1.5 mt-1.5 border-t border-[#e2e8f0] space-y-1.5">
               <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                <button type="button" data-md-preset="${OPENING_BUFFER_LABEL}" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#c4b5fd] text-[11px] font-bold text-[#5b21b6] cursor-pointer">${OPENING_BUFFER_LABEL}</button>
+                <button type="button" data-md-preset="${CLOSING_BUFFER_LABEL}" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#c4b5fd] text-[11px] font-bold text-[#5b21b6] cursor-pointer">${CLOSING_BUFFER_LABEL}</button>
                 <button type="button" data-md-preset="photog-support break" class="shrink-0 px-2 py-1 rounded-lg bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold text-[#1d4ed8] cursor-pointer">photog-support break</button>
                 <button type="button" data-md-preset="sales training" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#ddd6fe] text-[11px] font-bold text-[#5b21b6] cursor-pointer">sales training</button>
                 <button type="button" data-md-preset="camera training" class="shrink-0 px-2 py-1 rounded-lg bg-[#f5f3ff] border border-[#ddd6fe] text-[11px] font-bold text-[#5b21b6] cursor-pointer">camera training</button>
@@ -6496,7 +6737,7 @@
         }
       }
 
-      // Mode C: Selected Colleague Header -> Compact 2-Row Inline Dock (80%+ timetable stays visible!)
+      // Mode C: All-in-One Colleague Setup Dock (Name Picker + 9 Shift Presets + Lunch/Duty + Weekday/Weekend Opening & Closing!)
       if (mobileSel && mobileSel.kind === 'person') {
         const idx = all.findIndex(p => p.id === mobileSel.staffId);
         const person = idx >= 0 ? all[idx] : null;
@@ -6507,8 +6748,8 @@
           const duty = getDutyRange(person);
           const startM = state.startHour * 60;
           const endM = state.endHour * 60;
-          const sVal = isIC ? (duty.start || '11:00') : duty.start;
-          const eVal = isIC ? (duty.end || '20:00') : duty.end;
+          const sVal = duty.start || '';
+          const eVal = duty.end || '';
           const lmKey = person.lunchMode || 'none';
           const cfg = LUNCH_MODES[lmKey] || LUNCH_MODES.none;
           const breaks = sortBlocks(person.blocks || []).filter(b => b.type === 'break');
@@ -6518,30 +6759,87 @@
           const dutyChipCls = duty.mode === 'photog'
             ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1e3a8a]'
             : (duty.mode === 'sales' ? 'bg-[#d1fae5] border-[#10b981] text-[#065f46]' : 'bg-[#f1f5f9] border-[#94a3b8] text-[#334155]');
+          const dayOp = getDayOpSchedule();
+          const hasOpenBuf = !!hasPersonBufferBlock(person, 'open');
+          const hasCloseBuf = !!hasPersonBufferBlock(person, 'close');
+
+          // Expandable Crew Name Picker Strip (auto-opened for new/unnamed columns, 1-tap toggle via name pill!)
+          const namePickOpen = !!mobileSel.namePickOpen;
+          const manageCrew = !!mobileSel.manageCrew;
+          const usedOtherNames = new Set(
+            state.staff.filter(s => s.id !== person.id).map(s => (s.name || '').trim().toLowerCase())
+          );
+
+          const crewPickerHtml = namePickOpen ? (() => {
+            const chips = crewDirectory.map(cn => {
+              const isCur = (person.name || '').trim().toLowerCase() === cn.toLowerCase();
+              const isUsed = usedOtherNames.has(cn.toLowerCase());
+              if (manageCrew) {
+                return `<button type="button" data-md-crew-del="${escHtml(cn)}" class="shrink-0 h-7 px-2 rounded-lg border border-[#fca5a5] bg-[#fef2f2] text-[#dc2626] text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                  <span>${escHtml(cn)}</span><span class="font-extrabold">×</span>
+                </button>`;
+              }
+              return `<button type="button" data-md-pick-name="${escHtml(cn)}" class="shrink-0 h-7 px-2.5 rounded-lg border text-[11px] font-bold flex items-center gap-1 cursor-pointer ${isCur ? 'bg-[#2563eb] border-[#2563eb] text-white' : (isUsed ? 'bg-[#f8fafc] border-[#e2e8f0] text-[#94a3b8]' : 'bg-white border-[#cbd5e1] text-[#0f172a]')}">
+                <span>${escHtml(cn)}</span>${isUsed && !isCur ? '<span class="text-[9px]">✓</span>' : ''}
+              </button>`;
+            }).join('');
+
+            return `<div class="pb-1.5 mb-1.5 border-b border-[#e2e8f0] space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-extrabold text-[#475569]">${manageCrew ? '點 × 刪除名單人名' : '👥 揀同事人名（點即套用）'}</span>
+                <button type="button" data-md-manage-crew class="text-[10.5px] font-bold px-2 py-0.5 rounded-md border cursor-pointer ${manageCrew ? 'bg-[#0f172a] text-white border-[#0f172a]' : 'bg-[#f8fafc] text-[#475569] border-[#cbd5e1]'}">${manageCrew ? '完成管理' : '⚙ 管理名單'}</button>
+              </div>
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">${chips || '<span class="text-[11px] text-[#94a3b8]">暫無名單，請在下方新增</span>'}</div>
+              <div class="flex items-center gap-1">
+                <input id="md-new-crew-input" type="text" placeholder="輸入人名存名單（逗號可一次入多人）" class="flex-1 h-8 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-2 text-[#0f172a] focus:bg-white focus:border-[#2563eb] focus:outline-none" />
+                <button type="button" data-md-add-crew class="h-8 px-2.5 rounded-lg bg-[#2563eb] text-white text-[11px] font-extrabold shrink-0 cursor-pointer">+ 存入</button>
+              </div>
+            </div>`;
+          })() : '';
+
+          // 9 Exact Preset Shift Time Pills
+          const presetHtml = SHIFT_TIME_PRESETS.map(([ps, pe]) => {
+            const isCur = sVal === ps && eVal === pe;
+            return `<button type="button" data-md-shift-preset="${person.id}|${ps}|${pe}" class="shrink-0 h-7 px-2 rounded-lg border text-[11px] font-extrabold tabular-nums cursor-pointer ${isCur ? 'bg-[#2563eb] border-[#2563eb] text-white shadow-xs' : 'bg-[#f8fafc] border-[#cbd5e1] text-[#334155]'}">${ps}–${pe}</button>`;
+          }).join('');
 
           dock.innerHTML = `<div class="max-w-[560px] mx-auto space-y-1.5">
-            <div class="flex items-center justify-between gap-1.5">
+            ${crewPickerHtml}
+            <!-- Row 1: Name Picker + Time Wheels + IC Toggle + Delete + Done -->
+            <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-1 min-w-0">
-                <button type="button" data-md-person-switch="${prevP.id}" class="w-7 h-7 rounded-lg bg-[#f1f5f9] text-[#334155] font-extrabold text-[11px] flex items-center justify-center shrink-0 cursor-pointer">◀</button>
-                <span class="text-xs font-extrabold text-[#0f172a] truncate max-w-[74px]">${escHtml(person.name)}</span>
-                <button type="button" data-md-person-switch="${nextP.id}" class="w-7 h-7 rounded-lg bg-[#f1f5f9] text-[#334155] font-extrabold text-[11px] flex items-center justify-center shrink-0 cursor-pointer">▶</button>
+                <button type="button" data-md-person-switch="${prevP.id}" class="w-6 h-7 rounded-lg bg-[#f1f5f9] text-[#334155] font-extrabold text-[10px] flex items-center justify-center shrink-0 cursor-pointer">◀</button>
+                <button type="button" data-md-toggle-names class="h-7 px-2 rounded-lg border ${namePickOpen ? 'bg-[#eff6ff] border-[#2563eb] text-[#1d4ed8]' : 'bg-white border-[#cbd5e1] text-[#0f172a]'} text-xs font-extrabold truncate max-w-[82px] flex items-center gap-0.5 cursor-pointer" title="點此從名單揀人名">
+                  <span class="truncate">${escHtml(person.name)}</span><span class="text-[9px] opacity-65 shrink-0">${namePickOpen ? '▴' : '▾'}</span>
+                </button>
+                <button type="button" data-md-person-switch="${nextP.id}" class="w-6 h-7 rounded-lg bg-[#f1f5f9] text-[#334155] font-extrabold text-[10px] flex items-center justify-center shrink-0 cursor-pointer">▶</button>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <select data-md-duty-start="${person.id}" class="h-8 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-1 text-xs font-extrabold text-[#0f172a] tabular-nums" style="font-size:14px">${buildMobileTimeOpts(sVal, startM, endM, !isIC)}</select>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <select data-md-duty-start="${person.id}" class="h-8 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-0.5 font-extrabold text-[#0f172a] tabular-nums" style="width:66px">${buildMobileTimeOpts(sVal, startM, endM, true)}</select>
                 <span class="text-[10px] font-bold text-[#94a3b8]">–</span>
-                <select data-md-duty-end="${person.id}" class="h-8 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-1 text-xs font-extrabold text-[#0f172a] tabular-nums" style="font-size:14px">${buildMobileTimeOpts(eVal, startM, endM, !isIC)}</select>
+                <select data-md-duty-end="${person.id}" class="h-8 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-0.5 font-extrabold text-[#0f172a] tabular-nums" style="width:66px">${buildMobileTimeOpts(eVal, startM, endM, true)}</select>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-md-edit-staff="${person.id}" class="h-7 px-2 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] text-[11px] font-bold text-[#475569] cursor-pointer">改名</button>
-                <button type="button" data-md-done class="h-7 px-2.5 rounded-full bg-[#0f172a] text-white text-[11px] font-extrabold cursor-pointer">✓</button>
+                <button type="button" data-md-toggle-ic="${person.id}" class="h-7 px-1.5 rounded-lg border text-[10.5px] font-extrabold cursor-pointer ${isIC ? 'bg-[#4f46e5] border-[#4f46e5] text-white' : 'bg-[#f8fafc] border-[#cbd5e1] text-[#64748b]'}" title="切換是否為當值 IC">IC</button>
+                <button type="button" data-md-del-staff="${person.id}" class="w-7 h-7 rounded-lg border border-[#fca5a5] bg-[#fef2f2] text-[#dc2626] text-xs font-bold flex items-center justify-center cursor-pointer" title="刪除此欄同事">🗑</button>
+                <button type="button" data-md-done class="h-7 px-2 rounded-full bg-[#0f172a] text-white text-[11px] font-extrabold cursor-pointer">✓</button>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" data-md-lunchmode="${person.id}|bring" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'bring' ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1d4ed8]' : ''}">帶飯 1h</button>
-              <button type="button" data-md-lunchmode="${person.id}|out" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'out' ? 'bg-[#fef3c7] border-[#f59e0b] text-[#b45309]' : ''}">出外 1h15</button>
-              <button type="button" data-md-lunchmode="${person.id}|none" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'none' ? 'bg-[#0f172a] border-[#0f172a] text-white' : ''}">無飯</button>
-              ${!isIC ? `<button type="button" data-md-cycle-duty="${person.id}" class="m-dock-pill h-8 px-2.5 text-[11px] ${dutyChipCls}">${dutyChipLbl} ⇄</button>` : `<span class="m-dock-pill h-8 px-2 text-[10.5px] bg-[#ecfdf5] border-[#a7f3d0] text-[#065f46]">🔒 IC Sales</span>`}
-              ${canSplit30 ? `<button type="button" data-md-split-break="${person.id}" class="m-dock-pill h-8 px-2.5 text-[11px] ${isSplit ? 'bg-[#ffe4e6] border-[#f43f5e] text-[#be123c]' : 'bg-white border-[#fda4af] text-[#9f1239]'}">${isSplit ? '合返30m' : '✂ 2×15m'}</button>` : ''}
+
+            <!-- Row 2: 9 Preset Shift Times (1-tap!) -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              ${presetHtml}
+            </div>
+
+            <!-- Row 3: Lunch + Duty Mode + Split Break + Weekday/Weekend Opening & Closing Buffer -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" data-md-lunchmode="${person.id}|bring" class="m-dock-pill h-8 px-2 text-[11px] ${lmKey === 'bring' ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1d4ed8]' : ''}">帶飯 1h</button>
+              <button type="button" data-md-lunchmode="${person.id}|out" class="m-dock-pill h-8 px-2 text-[11px] ${lmKey === 'out' ? 'bg-[#fef3c7] border-[#f59e0b] text-[#b45309]' : ''}">出外 1h15</button>
+              <button type="button" data-md-lunchmode="${person.id}|none" class="m-dock-pill h-8 px-2 text-[11px] ${lmKey === 'none' ? 'bg-[#0f172a] border-[#0f172a] text-white' : ''}">無飯</button>
+              ${!isIC ? `<button type="button" data-md-cycle-duty="${person.id}" class="m-dock-pill h-8 px-2 text-[11px] ${dutyChipCls}">${dutyChipLbl} ⇄</button>` : `<span class="m-dock-pill h-8 px-2 text-[10.5px] bg-[#ecfdf5] border-[#a7f3d0] text-[#065f46]">🔒 IC Sales</span>`}
+              ${canSplit30 ? `<button type="button" data-md-split-break="${person.id}" class="m-dock-pill h-8 px-2 text-[11px] ${isSplit ? 'bg-[#ffe4e6] border-[#f43f5e] text-[#be123c]' : 'bg-white border-[#fda4af] text-[#9f1239]'}">${isSplit ? '合返30m' : '✂ 2×15m'}</button>` : ''}
+              <button type="button" data-md-toggle-buf="${person.id}|open" class="m-dock-pill h-8 px-2 text-[11px] ${hasOpenBuf ? 'bg-[#ede9fe] border-[#7c3aed] text-[#4c1d95]' : 'bg-[#faf5ff] border-[#ddd6fe] text-[#6d28d9]'}" title="加入／移除 ${OPENING_BUFFER_LABEL}">🔧 開檔 ${dayOp.openStart}–${dayOp.openEnd}</button>
+              <button type="button" data-md-toggle-buf="${person.id}|close" class="m-dock-pill h-8 px-2 text-[11px] ${hasCloseBuf ? 'bg-[#ede9fe] border-[#7c3aed] text-[#4c1d95]' : 'bg-[#faf5ff] border-[#ddd6fe] text-[#6d28d9]'}" title="加入／移除 ${CLOSING_BUFFER_LABEL}">🧹 收檔 ${dayOp.closeStart}–${dayOp.closeEnd}</button>
             </div>
           </div>`;
           return;
@@ -7554,6 +7852,7 @@
         if (!modalStaffCtx) return;
         const name = document.getElementById('modal-staff-name').value.trim();
         if (!name) { showToast('請輸入同事名稱'); return; }
+        addCrewDirectoryName(name);
         const group = document.getElementById('modal-staff-group').value;
         const isIC = group === 'ic';
         const lunchMode = document.getElementById('modal-staff-lunch').value;
@@ -7691,11 +7990,13 @@
       // ==================== EMPTY-STATE QUICK-START ACTIONS (MOBILE & DESKTOP) ====================
       document.addEventListener('click', e => {
         if (e.target.closest('[data-empty-add-ic]')) {
-          openStaffModal(null, 'ic');
+          if (uiMode === 'mobile') mobileQuickAddColumn('ic');
+          else openStaffModal(null, 'ic');
           return;
         }
         if (e.target.closest('[data-empty-add-staff]')) {
-          openStaffModal(null, 'others');
+          if (uiMode === 'mobile') mobileQuickAddColumn('others');
+          else openStaffModal(null, 'others');
           return;
         }
         if (e.target.closest('[data-empty-history]')) {
@@ -7739,7 +8040,10 @@
       document.getElementById('m-btn-undo').addEventListener('click', undo);
       document.getElementById('m-btn-history').addEventListener('click', () => openHistoryModal(false));
       document.getElementById('m-btn-next-day').addEventListener('click', () => document.getElementById('btn-next-day').click());
-      document.getElementById('m-btn-add-staff').addEventListener('click', () => openStaffModal(null, state.staff.some(s => s.group === 'ic') ? 'others' : 'ic'));
+      // + 同事 = 1-tap add new blank column immediately, setup everything via bottom dock!
+      document.getElementById('m-btn-add-staff').addEventListener('click', () => {
+        mobileQuickAddColumn(state.staff.some(s => s.group === 'ic') ? 'others' : 'ic');
+      });
       document.getElementById('m-btn-cov-status').addEventListener('click', () => openMobileCoverSheet(null));
       document.getElementById('m-btn-zoom-toggle').addEventListener('click', () => {
         mobileZoomMode = mobileZoomMode === 'fit' ? 'zoom' : 'fit';
@@ -7781,13 +8085,24 @@
         if (e.target.closest('[data-m-handle]')) return;
         if (e.target.closest('[data-empty-add-ic], [data-empty-add-staff], [data-empty-history], [data-empty-import], [data-empty-restore-draft], [data-empty-sample]')) return;
 
+        // Tapping a blank column prompt card -> open bottom Person Setup Dock for that colleague!
+        const blankColBtn = e.target.closest('[data-mt-blank-col]');
+        if (blankColBtn) {
+          const sid = blankColBtn.dataset.mtBlankCol;
+          const p = state.staff.find(s => s.id === sid);
+          mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), manageCrew: false };
+          renderMobileUI();
+          return;
+        }
+
         const personHdr = e.target.closest('[data-mt-person]');
         if (personHdr) {
           const sid = personHdr.dataset.mtPerson;
           if (mobileSel?.kind === 'person' && mobileSel.staffId === sid) {
             mobileSel = null;
           } else {
-            mobileSel = { kind: 'person', staffId: sid };
+            const p = state.staff.find(s => s.id === sid);
+            mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), manageCrew: false };
           }
           renderMobileUI();
           return;
@@ -7827,6 +8142,13 @@
 
         if (laneEl) {
           const sid = laneEl.dataset.mtLane;
+          // Clicking anywhere in a blank column (no duty hours yet) opens bottom Setup Dock directly!
+          if (laneEl.dataset.mtBlank === '1' && mobileBrush === 'select') {
+            const p = state.staff.find(s => s.id === sid);
+            mobileSel = { kind: 'person', staffId: sid, namePickOpen: !!(p && isPlaceholderStaffName(p.name)), manageCrew: false };
+            renderMobileUI();
+            return;
+          }
           const tapMin = getMobileTapMinute(e, laneEl);
           if (mobileBrush !== 'select') {
             mobilePaintAt(sid, tapMin);
@@ -7843,6 +8165,38 @@
           renderMobileUI();
         }
       });
+
+      // Helper to commit inline new crew name(s) from #md-new-crew-input
+      function commitNewCrewInput() {
+        const inp = document.getElementById('md-new-crew-input');
+        if (!inp || !mobileSel || mobileSel.kind !== 'person') return;
+        const raw = inp.value.trim();
+        if (!raw) { showToast('請輸入同事人名'); return; }
+        const person = state.staff.find(s => s.id === mobileSel.staffId);
+        const tokens = raw.split(/[\n,，、;/]+/).map(x => x.trim()).filter(Boolean);
+        if (tokens.length > 1) {
+          const added = bulkAddCrewDirectoryNames(raw);
+          if (person && isPlaceholderStaffName(person.name)) {
+            pushHistory();
+            person.name = tokens[0];
+            saveState();
+          }
+          inp.value = '';
+          renderAll();
+          showToast(`已存入 ${added > 0 ? added : tokens.length} 位同事人名到名單庫！`);
+        } else if (tokens.length === 1) {
+          const single = tokens[0];
+          addCrewDirectoryName(single);
+          if (person) {
+            pushHistory();
+            person.name = single;
+            mobileSel.namePickOpen = false;
+            saveState();
+          }
+          renderAll();
+          showToast(`已存入名單並套用：${single}`);
+        }
+      }
 
       // SLIM APPLE iOS CONTEXTUAL DIRECT-DOCK EVENTS
       const mDock = document.getElementById('mobile-direct-dock');
@@ -7873,6 +8227,115 @@
         if (e.target.closest('[data-md-done]')) {
           mobileSel = null;
           renderMobileUI();
+          return;
+        }
+
+        // Crew Name Directory Controls inside Person Setup Dock
+        if (e.target.closest('[data-md-toggle-names]') && mobileSel?.kind === 'person') {
+          mobileSel.namePickOpen = !mobileSel.namePickOpen;
+          mobileSel.manageCrew = false;
+          renderMobileDirectDock();
+          return;
+        }
+
+        if (e.target.closest('[data-md-manage-crew]') && mobileSel?.kind === 'person') {
+          mobileSel.manageCrew = !mobileSel.manageCrew;
+          renderMobileDirectDock();
+          return;
+        }
+
+        const pickNameBtn = e.target.closest('[data-md-pick-name]');
+        if (pickNameBtn && mobileSel?.kind === 'person') {
+          const person = state.staff.find(s => s.id === mobileSel.staffId);
+          const chosen = pickNameBtn.dataset.mdPickName;
+          if (person && chosen) {
+            pushHistory();
+            person.name = chosen;
+            mobileSel.namePickOpen = false;
+            saveState();
+            renderAll();
+          }
+          return;
+        }
+
+        const crewDelBtn = e.target.closest('[data-md-crew-del]');
+        if (crewDelBtn && mobileSel?.kind === 'person') {
+          const target = crewDelBtn.dataset.mdCrewDel;
+          removeCrewDirectoryName(target);
+          renderMobileDirectDock();
+          showToast(`已從名單移除：${target}`);
+          return;
+        }
+
+        if (e.target.closest('[data-md-add-crew]')) {
+          commitNewCrewInput();
+          return;
+        }
+
+        // 9 Preset Shift Time Pills (1-tap!)
+        const shiftPresetBtn = e.target.closest('[data-md-shift-preset]');
+        if (shiftPresetBtn) {
+          const [sid, ps, pe] = shiftPresetBtn.dataset.mdShiftPreset.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          if (person) mobileApplyDutyPreset(person, ps, pe);
+          return;
+        }
+
+        // 1-Tap IC Role Toggle
+        const toggleIcBtn = e.target.closest('[data-md-toggle-ic]');
+        if (toggleIcBtn) {
+          const person = state.staff.find(s => s.id === toggleIcBtn.dataset.mdToggleIc);
+          if (person) {
+            const duty = getDutyRange(person);
+            const nextIsIC = person.group !== 'ic';
+            pushHistory();
+            person.group = nextIsIC ? 'ic' : 'others';
+            if (nextIsIC) {
+              person.icStart = duty.start || '';
+              person.icEnd = duty.end || '';
+              person.dutyStart = '';
+              person.dutyEnd = '';
+              person.dutyMode = 'sales';
+              person.otherTimeNote = person.otherTimeNote || 'sales';
+              if (person.name === '未選人' || /^同事\s*\d+$/.test(person.name)) person.name = '未選 IC';
+            } else {
+              person.dutyStart = duty.start || '';
+              person.dutyEnd = duty.end || '';
+              person.icStart = '';
+              person.icEnd = '';
+              person.dutyMode = 'photog';
+              person.otherTimeNote = '';
+            }
+            saveState();
+            renderAll();
+            showToast(nextIsIC ? `${person.name} 已設為當值 IC` : `${person.name} 已轉為一般同事`);
+          }
+          return;
+        }
+
+        // 1-Tap Delete Column (with Undo!)
+        const delStaffBtn = e.target.closest('[data-md-del-staff]');
+        if (delStaffBtn) {
+          const sid = delStaffBtn.dataset.mdDelStaff;
+          const person = state.staff.find(s => s.id === sid);
+          if (person) {
+            const pName = person.name;
+            pushHistory();
+            state.staff = state.staff.filter(s => s.id !== sid);
+            mobileSel = null;
+            saveState();
+            renderAll();
+            showToast(`已刪除 ${pName}（可按 ↶ 復原）`);
+          }
+          return;
+        }
+
+        // 1-Tap Weekday/Weekend Opening & Closing Buffer Toggle
+        const bufBtn = e.target.closest('[data-md-toggle-buf]');
+        if (bufBtn) {
+          const [sid, kind] = bufBtn.dataset.mdToggleBuf.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          if (person) togglePersonBufferBlock(person, kind);
           return;
         }
 
@@ -7938,7 +8401,7 @@
             pushHistory();
             blk.label = txt;
             if (txt === 'photog-support break') blk.type = 'photog';
-            else if (txt === 'sales training' || txt === 'camera training') blk.type = 'other';
+            else if (txt === 'sales training' || txt === 'camera training' || txt === OPENING_BUFFER_LABEL || txt === CLOSING_BUFFER_LABEL) blk.type = 'other';
             saveState();
             renderAll();
           }
@@ -7960,7 +8423,7 @@
             const next = order[(order.indexOf(cur) + 1) % order.length];
             pushHistory();
             person.dutyMode = next;
-            if (!person.dutyStart || !person.dutyEnd) setDutyRange(person, '11:00', '20:00');
+            if (!person.dutyStart || !person.dutyEnd) setDutyRange(person, '11:30', '20:30');
             saveState();
             renderAll();
             const lblMap = { photog: 'Photog', sales: 'Sales', duty: 'duty time' };
@@ -7990,14 +8453,10 @@
 
         const pSwitchBtn = e.target.closest('[data-md-person-switch]');
         if (pSwitchBtn) {
-          mobileSel = { kind: 'person', staffId: pSwitchBtn.dataset.mdPersonSwitch };
+          const nextId = pSwitchBtn.dataset.mdPersonSwitch;
+          const nextP = state.staff.find(s => s.id === nextId);
+          mobileSel = { kind: 'person', staffId: nextId, namePickOpen: !!(nextP && isPlaceholderStaffName(nextP.name)), manageCrew: false };
           renderMobileUI();
-          return;
-        }
-
-        const editStaffBtn = e.target.closest('[data-md-edit-staff]');
-        if (editStaffBtn) {
-          openStaffModal(editStaffBtn.dataset.mdEditStaff);
           return;
         }
 
@@ -8033,7 +8492,7 @@
           const eEl = mDock.querySelector(`[data-md-duty-end="${sid}"]`);
           const sVal = sEl ? sEl.value : '';
           const eVal = eEl ? eEl.value : '';
-          if (!sVal && !eVal && person.group !== 'ic') {
+          if (!sVal && !eVal) {
             pushHistory();
             setDutyRange(person, '', '');
             saveState();
@@ -8041,12 +8500,9 @@
             return;
           }
           if (!sVal || !eVal) {
-            const defS = sVal || '11:00';
+            const defS = sVal || '11:30';
             const defE = eVal || fromMin(Math.min(state.endHour * 60, toMin(defS) + 540));
-            pushHistory();
-            setDutyRange(person, defS, defE);
-            saveState();
-            renderAll();
+            mobileApplyDutyPreset(person, defS, defE);
             return;
           }
           if (toMin(eVal) <= toMin(sVal)) {
@@ -8054,10 +8510,7 @@
             renderMobileDirectDock();
             return;
           }
-          pushHistory();
-          setDutyRange(person, sVal, eVal);
-          saveState();
-          renderAll();
+          mobileApplyDutyPreset(person, sVal, eVal);
         }
       });
 
@@ -8077,6 +8530,9 @@
           e.preventDefault();
           if (mobileSel) mobileSel.noteOpen = false;
           renderMobileUI();
+        } else if (e.target && e.target.id === 'md-new-crew-input' && e.key === 'Enter') {
+          e.preventDefault();
+          commitNewCrewInput();
         }
       });
 
