@@ -412,11 +412,196 @@
       cursor: crosshair !important;
     }
 
+    /* ==================== MOBILE PORTRAIT WIZARD MODE ==================== */
+    body.is-mobile-ui #app-shell { display: none !important; }
+    body:not(.is-mobile-ui) #mobile-shell,
+    body:not(.is-mobile-ui) #mobile-bottom-nav { display: none !important; }
+
+    body.is-mobile-ui {
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+    body.is-mobile-ui #toast {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      left: 16px;
+      right: 16px;
+      text-align: center;
+    }
+
+    #mobile-top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border, #e2e8f0);
+    }
+
+    #mobile-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border, #e2e8f0);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    .m-nav-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px 7px;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+    .m-nav-btn.is-active {
+      color: #2563eb;
+    }
+    .m-nav-btn.is-active .m-nav-dot {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    .m-nav-dot {
+      position: absolute;
+      top: 0;
+      left: 24%;
+      right: 24%;
+      height: 2.5px;
+      border-radius: 999px;
+      background: #2563eb;
+      opacity: 0;
+      transform: scaleX(0.4);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .m-card {
+      background: var(--card, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .m-step-btn {
+      min-width: 40px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .m-step-btn:active {
+      transform: scale(0.95);
+      background: #e2e8f0;
+    }
+
+    .m-select-lg {
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 0 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .m-seg-wrap {
+      display: grid;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 11px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+    }
+    .m-seg-btn {
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .m-seg-btn.is-active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+    .m-seg-btn.is-active-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.18);
+    }
+    .m-seg-btn.is-active-green {
+      background: #d1fae5;
+      color: #065f46;
+      box-shadow: 0 1px 3px rgba(5, 150, 105, 0.18);
+    }
+    .m-seg-btn.is-active-amber {
+      background: #fef3c7;
+      color: #92400e;
+      box-shadow: 0 1px 3px rgba(217, 119, 6, 0.18);
+    }
+
+    .m-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .m-sheet-backdrop.is-open {
+      display: flex;
+    }
+    .m-sheet-panel {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 22px 22px 0 0;
+      padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.22);
+      animation: mSheetUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes mSheetUp {
+      from { transform: translateY(36px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     /* Native print fallback */
     #print-only-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #app-shell { display: none !important; }
+      #app-shell, #mobile-shell, #mobile-bottom-nav { display: none !important; }
       #print-only-container {
         display: block !important;
         width: 100%;
@@ -480,6 +665,15 @@
 
         <!-- Primary Export Actions -->
         <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-switch-mobile"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-[#4f46e5]/35 bg-[#eef2ff] text-[#4338ca] hover:bg-[#e0e7ff] cursor-pointer"
+            title="切換為手機簡易四步編更版（1.返工放工 → 2.飯休 → 3.崗位 → 4.出圖）"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            手機簡易版
+          </button>
           <button
             id="btn-open-history"
             type="button"
@@ -732,6 +926,141 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- ==================== MOBILE PORTRAIT WIZARD SHELL ==================== -->
+  <div id="mobile-shell" class="max-w-[540px] mx-auto min-h-screen flex flex-col">
+    <!-- Compact Sticky Mobile Top Bar -->
+    <div id="mobile-top-bar" class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+          IC
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="m-header-date" class="text-[13px] font-extrabold text-[#0f172a] tabular-nums shrink-0 whitespace-nowrap">18/12 (五)</span>
+            <span id="m-header-stats" class="px-1.5 py-0.5 rounded-md bg-[#eff6ff] text-[#1d4ed8] text-[10px] font-bold tabular-nums truncate">7人 · P23h/S23h</span>
+          </div>
+          <p id="m-header-step-hint" class="text-[11px] text-[#64748b] truncate">步驟 1/4 · 先入齊返工放工同主崗位</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="m-btn-undo" type="button" title="復原上一步" class="w-8 h-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] text-[#334155] flex items-center justify-center text-sm font-bold disabled:opacity-35 cursor-pointer">↶</button>
+        <button id="m-btn-history" type="button" title="歷史更表與雲端同步" class="relative h-8 px-2 rounded-lg border border-[#0284c7]/35 bg-[#f0f9ff] text-[#0369a1] flex items-center gap-1 text-xs font-bold cursor-pointer">
+          <span id="m-cloud-dot" class="w-1.5 h-1.5 rounded-full bg-[#94a3b8]"></span>
+          <span>紀錄</span>
+        </button>
+        <button id="m-btn-switch-desktop" type="button" title="切換回完整時間軸編更版" class="h-8 px-2 rounded-lg border border-[#e2e8f0] bg-[#ffffff] text-[#475569] text-[11px] font-bold cursor-pointer">完整版</button>
+      </div>
+    </div>
+
+    <!-- Mobile Step Content Container -->
+    <main id="mobile-step-body" class="flex-1 px-3 py-3 space-y-3"></main>
+  </div>
+
+  <!-- Sticky 4-Step Mobile Bottom Navigation Bar -->
+  <nav id="mobile-bottom-nav" aria-label="手機四步編更導航">
+    <div class="max-w-[540px] mx-auto grid grid-cols-4">
+      <button type="button" data-m-step="1" class="m-nav-btn is-active cursor-pointer">
+        <span class="m-nav-dot"></span>
+        <span class="text-base leading-none">🕐</span>
+        <span>1. 返工</span>
+      </button>
+      <button type="button" data-m-step="2" class="m-nav-btn cursor-pointer">
+        <span class="m-nav-dot"></span>
+        <span class="text-base leading-none">🍱</span>
+        <span>2. 飯休</span>
+      </button>
+      <button type="button" data-m-step="3" class="m-nav-btn cursor-pointer">
+        <span class="m-nav-dot"></span>
+        <span class="relative text-base leading-none">
+          📷
+          <span id="m-nav-warn-badge" class="hidden absolute -top-1 -right-3 px-1 min-w-[16px] h-4 rounded-full bg-[#ef4444] text-white text-[9.5px] font-extrabold leading-4 text-center tabular-nums"></span>
+        </span>
+        <span>3. 崗位</span>
+      </button>
+      <button type="button" data-m-step="4" class="m-nav-btn cursor-pointer">
+        <span class="m-nav-dot"></span>
+        <span class="text-base leading-none">📄</span>
+        <span>4. 出圖</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile iOS Bottom Sheet: Quick Role Swap / Split / Edit Shift -->
+  <div id="mobile-shift-sheet" class="m-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="m-sheet-title">
+    <div class="m-sheet-panel space-y-3.5">
+      <div class="w-10 h-1 rounded-full bg-[#cbd5e1] mx-auto"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="m-sheet-title" class="text-base font-extrabold text-[#0f172a]">新增／轉崗時段</h3>
+          <p id="m-sheet-subtitle" class="text-xs text-[#64748b] mt-0.5"></p>
+        </div>
+        <button id="m-sheet-close" type="button" class="w-8 h-8 rounded-full bg-[#f1f5f9] text-[#475569] flex items-center justify-center text-lg leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <!-- 1-Tap Role Picker -->
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-[#475569]">揀選崗位／類型</label>
+        <div id="m-sheet-role-grid" class="grid grid-cols-5 gap-1.5">
+          <button type="button" data-ms-role="photog" class="ms-role-btn py-2 px-1 rounded-xl border text-xs font-bold text-center cursor-pointer">📷<br/>Photog</button>
+          <button type="button" data-ms-role="sales" class="ms-role-btn py-2 px-1 rounded-xl border text-xs font-bold text-center cursor-pointer">💬<br/>Sales</button>
+          <button type="button" data-ms-role="lunch" class="ms-role-btn py-2 px-1 rounded-xl border text-xs font-bold text-center cursor-pointer">🍱<br/>Lunch</button>
+          <button type="button" data-ms-role="break" class="ms-role-btn py-2 px-1 rounded-xl border text-xs font-bold text-center cursor-pointer">☕<br/>Break</button>
+          <button type="button" data-ms-role="other" class="ms-role-btn py-2 px-1 rounded-xl border text-xs font-bold text-center cursor-pointer">✨<br/>備註</button>
+        </div>
+      </div>
+
+      <!-- Start & End Time Steppers -->
+      <div class="space-y-2.5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl p-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-[#475569] w-14 shrink-0">開始時間</span>
+          <div class="flex items-center gap-1.5 flex-1 justify-end">
+            <button type="button" data-ms-step="start:-15" class="m-step-btn">-15m</button>
+            <select id="m-sheet-start" class="m-select-lg flex-1 max-w-[110px] text-center"></select>
+            <button type="button" data-ms-step="start:+15" class="m-step-btn">+15m</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-[#475569] w-14 shrink-0">結束時間</span>
+          <div class="flex items-center gap-1.5 flex-1 justify-end">
+            <button type="button" data-ms-step="end:-15" class="m-step-btn">-15m</button>
+            <select id="m-sheet-end" class="m-select-lg flex-1 max-w-[110px] text-center"></select>
+            <button type="button" data-ms-step="end:+15" class="m-step-btn">+15m</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-[#e2e8f0]">
+          <span id="m-sheet-dur-badge" class="text-xs font-extrabold text-[#2563eb] tabular-nums">時長：1h</span>
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button type="button" data-ms-dur="15" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#334155] cursor-pointer">15m</button>
+            <button type="button" data-ms-dur="30" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#334155] cursor-pointer">30m</button>
+            <button type="button" data-ms-dur="45" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#334155] cursor-pointer">45m</button>
+            <button type="button" data-ms-dur="60" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#334155] cursor-pointer">1h</button>
+            <button type="button" data-ms-dur="90" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#334155] cursor-pointer">1.5h</button>
+            <button type="button" data-ms-dur="120" class="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#334155] cursor-pointer">2h</button>
+            <button id="m-sheet-fill-gap" type="button" class="hidden shrink-0 whitespace-nowrap px-2 py-1 rounded-lg bg-[#eef2ff] border border-[#818cf8] text-[11px] font-bold text-[#4338ca] cursor-pointer">整段</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Label + Quick IC Presets -->
+      <div class="space-y-1.5">
+        <label for="m-sheet-label" class="block text-xs font-bold text-[#475569]">自訂備註（留空則用崗位預設名稱）</label>
+        <input id="m-sheet-label" type="text" placeholder="例如：photog-support break / sales training" class="w-full h-10 rounded-xl border border-[#cbd5e1] bg-[#f8fafc] px-3 text-sm text-[#0f172a] focus:bg-white focus:border-[#2563eb] focus:outline-none" />
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-ms-preset="photog-support break" class="px-2.5 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-semibold text-[#1d4ed8] cursor-pointer">photog-support break</button>
+          <button type="button" data-ms-preset="sales training" class="px-2.5 py-1 rounded-full bg-[#f5f3ff] border border-[#ddd6fe] text-[11px] font-semibold text-[#5b21b6] cursor-pointer">sales training</button>
+          <button type="button" data-ms-preset="camera training" class="px-2.5 py-1 rounded-full bg-[#f5f3ff] border border-[#ddd6fe] text-[11px] font-semibold text-[#5b21b6] cursor-pointer">camera training</button>
+          <button type="button" data-ms-preset="" class="px-2.5 py-1 rounded-full bg-[#f1f5f9] border border-[#cbd5e1] text-[11px] font-semibold text-[#475569] cursor-pointer">清空備註</button>
+        </div>
+      </div>
+
+      <!-- Primary Save & Delete Buttons -->
+      <div class="flex items-center gap-2 pt-1">
+        <button id="m-sheet-delete" type="button" class="hidden px-3.5 py-3 rounded-xl border border-[#fca5a5] bg-[#fef2f2] text-[#dc2626] text-sm font-bold cursor-pointer">刪除</button>
+        <button id="m-sheet-save" type="button" class="flex-1 py-3 rounded-xl bg-[#2563eb] text-white text-sm font-extrabold shadow-sm active:scale-[0.99] cursor-pointer">確定儲存</button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: Edit / Create Shift Block -->
@@ -1522,8 +1851,10 @@
     function syncHistoryButtons() {
       const u = document.getElementById('btn-undo');
       const r = document.getElementById('btn-redo');
+      const mu = document.getElementById('m-btn-undo');
       if (u) u.disabled = undoStack.length === 0;
       if (r) r.disabled = redoStack.length === 0;
+      if (mu) mu.disabled = undoStack.length === 0;
     }
 
     function getDutyRange(person) {
@@ -5407,9 +5738,883 @@
       modal.classList.remove('flex');
     }
 
+    // ==================== MOBILE PORTRAIT WIZARD ENGINE ====================
+    const UI_MODE_KEY = 'aia_zoda_ui_mode_v1';
+    let uiMode = (() => {
+      try {
+        const saved = localStorage.getItem(UI_MODE_KEY);
+        if (saved === 'mobile' || saved === 'desktop') return saved;
+      } catch (e) {}
+      return window.innerWidth <= 820 ? 'mobile' : 'desktop';
+    })();
+    let mobileStep = 1; // 1: 返工放工, 2: 飯休, 3: 崗位, 4: 出圖
+    let mobileFilterStaffId = 'all';
+    let mobileSelectedCovTime = null;
+    let mobileSheetCtx = null;
+    const mobileAccordions = { text: false, notes: false, tools: false };
+
+    const MOBILE_DUTY_PRESETS = [
+      ['10:30', '19:30'],
+      ['11:00', '20:00'],
+      ['11:00', '19:30'],
+      ['11:00', '16:30'],
+      ['12:00', '21:00'],
+      ['14:00', '22:30'],
+      ['14:15', '23:00'],
+      ['17:00', '22:30']
+    ];
+
+    function applyUiMode(mode, persist = true) {
+      uiMode = mode === 'mobile' ? 'mobile' : 'desktop';
+      document.body.classList.toggle('is-mobile-ui', uiMode === 'mobile');
+      if (persist) {
+        try { localStorage.setItem(UI_MODE_KEY, uiMode); } catch (e) {}
+      }
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function setMobileStep(stepNum) {
+      const next = Math.max(1, Math.min(4, Number(stepNum) || 1));
+      mobileStep = next;
+      renderMobileUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function buildMobileTimeOpts(selectedVal, minM, maxM, allowEmpty = false) {
+      let opts = allowEmpty ? `<option value="" ${!selectedVal ? 'selected' : ''}>未設</option>` : '';
+      for (let m = minM; m <= maxM; m += 15) {
+        const t = fromMin(m);
+        opts += `<option value="${t}" ${t === selectedVal ? 'selected' : ''}>${t}</option>`;
+      }
+      return opts;
+    }
+
+    function mobileMoveBlockStart(person, block, newStartM) {
+      if (!person || !block) return;
+      const startBound = state.startHour * 60;
+      const endBound = state.endHour * 60;
+      const origS = toMin(block.start);
+      const origE = toMin(block.end);
+      const dur = Math.max(15, origE - origS);
+      const sM = Math.max(startBound, Math.min(endBound - dur, newStartM));
+      const eM = sM + dur;
+      if (sM === origS && eM === origE) return;
+      pushHistory();
+      const slideDir = sM > origS ? 1 : -1;
+      healVacatedSlot(person, origS, origE, block.id, slideDir);
+      block.start = fromMin(sM);
+      block.end = fromMin(eM);
+      carveOverlappingBlocks(person, block);
+      mergeAdjacentSameType(person);
+      saveState();
+      renderAll();
+    }
+
+    function mobileToggleSplitBreak(person) {
+      if (!person) return;
+      const breaks = sortBlocks(person.blocks).filter(b => b.type === 'break');
+      const duty = getDutyRange(person);
+      const minB = duty.start ? toMin(duty.start) : state.startHour * 60;
+      const maxB = duty.end ? toMin(duty.end) : state.endHour * 60;
+
+      pushHistory();
+      if (breaks.length >= 2) {
+        // Merge back into a single 30-min break at the first break's start
+        const firstS = Math.min(maxB - 30, toMin(breaks[0].start));
+        const firstE = firstS + 30;
+        const idsToRemove = new Set(breaks.map(b => b.id));
+        person.blocks = person.blocks.filter(b => !idsToRemove.has(b.id));
+        const merged = { id: uid('b'), start: fromMin(firstS), end: fromMin(firstE), type: 'break', label: '' };
+        person.blocks.push(merged);
+        carveOverlappingBlocks(person, merged);
+        mergeAdjacentSameType(person);
+        saveState();
+        renderAll();
+        showToast(`${person.name} Break 已合併為 1×30m (${merged.start}–${merged.end})`);
+      } else {
+        // Split 30m break into 2 × 15m breaks
+        const baseS = breaks.length === 1 ? toMin(breaks[0].start) : Math.min(maxB - 30, minB + 180);
+        if (breaks.length === 1) {
+          const old = breaks[0];
+          person.blocks = person.blocks.filter(b => b.id !== old.id);
+          healVacatedSlot(person, toMin(old.start), toMin(old.end), null, 0);
+        }
+        const b1S = Math.max(minB, Math.min(maxB - 15, baseS));
+        const b1 = { id: uid('b'), start: fromMin(b1S), end: fromMin(b1S + 15), type: 'break', label: '' };
+        person.blocks.push(b1);
+        carveOverlappingBlocks(person, b1);
+
+        // Place second 15m break ~2h later (or ~2h earlier if near shift end), avoiding lunch
+        const lunches = person.blocks.filter(b => b.type === 'lunch');
+        const overlapsLunch = (s, e) => lunches.some(l => toMin(l.start) < e && toMin(l.end) > s);
+        let b2S = b1S + 120;
+        if (b2S + 15 > maxB || overlapsLunch(b2S, b2S + 15)) {
+          b2S = b1S - 120;
+        }
+        if (b2S < minB || overlapsLunch(b2S, b2S + 15)) {
+          b2S = b1S + 60;
+        }
+        b2S = Math.max(minB, Math.min(maxB - 15, b2S));
+        if (b2S === b1S) b2S = Math.min(maxB - 15, b1S + 30);
+        const b2 = { id: uid('b'), start: fromMin(b2S), end: fromMin(b2S + 15), type: 'break', label: '' };
+        person.blocks.push(b2);
+        carveOverlappingBlocks(person, b2);
+        mergeAdjacentSameType(person);
+        saveState();
+        renderAll();
+        showToast(`${person.name} 已拆開 2×15m Break (${b1.start} & ${b2.start})`);
+      }
+    }
+
+    function mobileQuickAssignCover(staffId, startM, endM, roleType) {
+      const person = state.staff.find(s => s.id === staffId);
+      if (!person || endM <= startM) return;
+      pushHistory();
+      const nb = {
+        id: uid('b'),
+        start: fromMin(startM),
+        end: fromMin(endM),
+        type: roleType,
+        label: ''
+      };
+      person.blocks.push(nb);
+      carveOverlappingBlocks(person, nb);
+      mergeAdjacentSameType(person);
+      saveState();
+      renderAll();
+      showToast(`已派 ${person.name} 於 ${nb.start}–${nb.end} 頂更 ${roleType === 'photog' ? 'Photog' : 'Sales'}`);
+    }
+
+    function getPersonChronologicalTimeline(person) {
+      const items = [];
+      for (const b of sortBlocks(person.blocks || [])) {
+        items.push({
+          kind: 'block',
+          id: b.id,
+          startM: toMin(b.start),
+          endM: toMin(b.end),
+          start: b.start,
+          end: b.end,
+          type: b.type,
+          label: b.label || ''
+        });
+      }
+      const duty = getDutyRange(person);
+      if (duty.start && duty.end) {
+        const gaps = computeUncoveredGaps(person, state.startHour * 60, state.endHour * 60);
+        for (const [gs, ge] of gaps) {
+          items.push({
+            kind: 'gap',
+            startM: gs,
+            endM: ge,
+            start: fromMin(gs),
+            end: fromMin(ge),
+            mode: duty.mode,
+            isIC: duty.isIC,
+            label: duty.label
+          });
+        }
+      }
+      items.sort((a, b) => a.startM - b.startM || a.endM - b.endM);
+      return items;
+    }
+
+    function renderMobileTopAndNav() {
+      const { all } = getStaffSorted();
+      const cov = computeCoverage();
+      let totalP = 0, totalS = 0;
+      all.forEach(p => {
+        const st = getStaffStats(p);
+        totalP += st.photog;
+        totalS += st.sales;
+      });
+      const shortSlots = cov.slots.filter(sl => sl.lowPhotog || sl.lowSales);
+
+      const dateEl = document.getElementById('m-header-date');
+      const statsEl = document.getElementById('m-header-stats');
+      const hintEl = document.getElementById('m-header-step-hint');
+      const undoEl = document.getElementById('m-btn-undo');
+      const warnBadge = document.getElementById('m-nav-warn-badge');
+      const mCloudDot = document.getElementById('m-cloud-dot');
+
+      if (dateEl) {
+        const dParts = (state.date || '2026-12-18').split('-');
+        const wk = ['日', '一', '二', '三', '四', '五', '六'][new Date(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2])).getDay()] || '';
+        dateEl.textContent = `${dParts[2]}/${dParts[1]} (${wk})`;
+      }
+      if (statsEl) {
+        statsEl.textContent = `${all.length}人 · P${fmtDuration(totalP, true)}/S${fmtDuration(totalS, true)}`;
+      }
+      const stepHints = {
+        1: '步驟 1/4 · 先入齊返工放工同主崗位底更',
+        2: '步驟 2/4 · 再設定帶飯／出外 Lunch & Break',
+        3: '步驟 3/4 · 最後加轉崗頂更同自訂備註',
+        4: '步驟 4/4 · 預覽 ZODA PDF／出圖／複製文字'
+      };
+      if (hintEl) hintEl.textContent = stepHints[mobileStep] || '';
+      if (undoEl) undoEl.disabled = undoStack.length === 0;
+      if (warnBadge) {
+        if (shortSlots.length > 0) {
+          warnBadge.textContent = shortSlots.length > 99 ? '99+' : String(shortSlots.length);
+          warnBadge.classList.remove('hidden');
+        } else {
+          warnBadge.classList.add('hidden');
+        }
+      }
+      if (mCloudDot) {
+        if (!isCloudConfigured()) mCloudDot.style.background = '#94a3b8';
+        else if (cloudLastError) mCloudDot.style.background = '#ef4444';
+        else mCloudDot.style.background = '#10b981';
+      }
+      document.querySelectorAll('#mobile-bottom-nav [data-m-step]').forEach(btn => {
+        btn.classList.toggle('is-active', Number(btn.dataset.mStep) === mobileStep);
+      });
+    }
+
+    function renderMobileStep1() {
+      const { all } = getStaffSorted();
+      const startM = state.startHour * 60;
+      const endM = state.endHour * 60;
+
+      let html = '';
+      // Quick Date & Template Bar
+      html += `<div class="m-card p-3 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <input type="date" data-m-date value="${escHtml(state.date || '2026-12-18')}" class="m-select-lg flex-1 min-w-0 text-sm" />
+          <button type="button" data-m-next-day class="h-[38px] px-3 rounded-xl border border-[#cbd5e1] bg-[#f8fafc] text-xs font-bold text-[#334155] whitespace-nowrap cursor-pointer">+1日</button>
+          <button type="button" data-m-open-history class="h-[38px] px-3 rounded-xl border border-[#0284c7]/35 bg-[#e0f2fe]/80 text-xs font-bold text-[#0369a1] whitespace-nowrap cursor-pointer">⚡ 沿用舊更</button>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs text-[#64748b] bg-[#f8fafc] rounded-xl px-2.5 py-2">
+          <span>💡 先定每人<b>返工放工</b>同<b>主崗位</b>，後面兩步會快好多！</span>
+          <button type="button" data-m-add-staff class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#2563eb] text-white font-bold text-xs cursor-pointer">+ 加同事</button>
+        </div>
+      </div>`;
+
+      // Per-Colleague Attendance & Base Role Cards
+      for (const person of all) {
+        const isIC = person.group === 'ic';
+        const duty = getDutyRange(person);
+        const sVal = isIC ? (duty.start || '11:00') : duty.start;
+        const eVal = isIC ? (duty.end || '20:00') : duty.end;
+        const spanDur = (sVal && eVal && toMin(eVal) > toMin(sVal)) ? fmtDuration(toMin(eVal) - toMin(sVal), true) : '未設';
+
+        const presetHtml = MOBILE_DUTY_PRESETS.map(([ps, pe]) => {
+          const isCur = sVal === ps && eVal === pe;
+          return `<button type="button" data-m-preset-duty="${person.id}|${ps}|${pe}" class="px-2 py-1 rounded-lg text-[11px] font-bold tabular-nums whitespace-nowrap border cursor-pointer ${isCur ? 'bg-[#2563eb] text-white border-[#2563eb]' : 'bg-[#f8fafc] text-[#475569] border-[#e2e8f0]'}">${ps}–${pe}</button>`;
+        }).join('');
+
+        let roleSection = '';
+        if (isIC) {
+          roleSection = `<div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 bg-[#ecfdf5] border border-[#a7f3d0] text-xs">
+            <span class="font-bold text-[#065f46]">🔒 IC 預設底更：${escHtml(duty.label)}</span>
+            <button type="button" data-m-edit-staff="${person.id}" class="text-[11px] font-bold text-[#047857] underline cursor-pointer">改備註</button>
+          </div>`;
+        } else {
+          const curMode = duty.mode || 'duty';
+          roleSection = `<div class="m-seg-wrap grid-cols-3">
+            <button type="button" data-m-set-dutymode="${person.id}|photog" class="m-seg-btn ${curMode === 'photog' ? 'is-active-blue' : ''}">📷 主做 Photog</button>
+            <button type="button" data-m-set-dutymode="${person.id}|sales" class="m-seg-btn ${curMode === 'sales' ? 'is-active-green' : ''}">💬 主做 Sales</button>
+            <button type="button" data-m-set-dutymode="${person.id}|duty" class="m-seg-btn ${curMode === 'duty' ? 'is-active' : ''}">⬜ 淨記返工</button>
+          </div>`;
+        }
+
+        html += `<div class="m-card p-3.5 space-y-2.5 ${isIC ? 'ring-1 ring-[#6366f1]/30' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${isIC ? '<span class="px-1.5 py-0.5 rounded-md text-[11px] font-extrabold bg-[#4f46e5] text-white shrink-0">IC</span>' : ''}
+              <span class="text-base font-extrabold text-[#0f172a] truncate">${escHtml(person.name)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#f1f5f9] text-[#475569] tabular-nums shrink-0">${spanDur}</span>
+            </div>
+            <button type="button" data-m-edit-staff="${person.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#64748b] bg-[#f8fafc] border border-[#e2e8f0] cursor-pointer">編輯</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="flex-1 flex flex-col gap-0.5">
+              <span class="text-[10.5px] font-bold text-[#64748b] pl-1">返工</span>
+              <select data-m-duty-start="${person.id}" class="m-select-lg w-full text-center">${buildMobileTimeOpts(sVal, startM, endM, !isIC)}</select>
+            </div>
+            <span class="text-sm font-bold text-[#94a3b8] pt-4">→</span>
+            <div class="flex-1 flex flex-col gap-0.5">
+              <span class="text-[10.5px] font-bold text-[#64748b] pl-1">放工</span>
+              <select data-m-duty-end="${person.id}" class="m-select-lg w-full text-center">${buildMobileTimeOpts(eVal, startM, endM, !isIC)}</select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${presetHtml}
+          </div>
+
+          ${roleSection}
+        </div>`;
+      }
+
+      // Bottom Next Step CTA
+      html += `<div class="pt-1 pb-2">
+        <button type="button" data-m-goto="2" class="w-full py-3.5 rounded-2xl bg-[#2563eb] text-white text-sm font-extrabold shadow-sm active:scale-[0.99] cursor-pointer">
+          下一步：設定 Lunch & Break →
+        </button>
+      </div>`;
+      return html;
+    }
+
+    function renderMobileStep2() {
+      const { all } = getStaffSorted();
+      const startM = state.startHour * 60;
+      const endM = state.endHour * 60;
+      const cov = computeCoverage();
+
+      // Collect all Lunch blocks chronologically for the Staggering Radar!
+      const lunchList = [];
+      for (const p of all) {
+        for (const b of sortBlocks(p.blocks || [])) {
+          if (b.type === 'lunch') {
+            lunchList.push({ name: p.name, start: b.start, end: b.end, sM: toMin(b.start), eM: toMin(b.end), dur: fmtDuration(toMin(b.end) - toMin(b.start), true) });
+          }
+        }
+      }
+      lunchList.sort((a, b) => a.sM - b.sM);
+
+      // Detect max concurrent lunch/break away count and coverage warnings
+      let peakAway = 0, peakTime = '';
+      for (let t = cov.opStart; t < cov.opEnd; t += 15) {
+        let away = 0;
+        for (const p of all) {
+          if ((p.blocks || []).some(b => (b.type === 'lunch' || b.type === 'break') && toMin(b.start) <= t && toMin(b.end) > t)) {
+            away++;
+          }
+        }
+        if (away > peakAway) { peakAway = away; peakTime = fromMin(t); }
+      }
+      const lowP = cov.slots.filter(sl => sl.lowPhotog);
+      const lowS = cov.slots.filter(sl => sl.lowSales);
+
+      let statusBanner = '';
+      if (lowP.length === 0 && lowS.length === 0) {
+        statusBanner = `<div class="flex items-center gap-1.5 text-xs font-bold text-[#047857] bg-[#ecfdf5] border border-[#a7f3d0] rounded-xl px-2.5 py-1.5">
+          <span>✅</span><span>目前飯休時間銜接順暢，全日人手達標！</span>
+        </div>`;
+      } else {
+        const warns = [];
+        if (lowP.length) warns.push(`Photog 不足 ${lowP.length} 格（如 ${lowP[0].label}）`);
+        if (lowS.length) warns.push(`Sales 不足 ${lowS.length} 格（如 ${lowS[0].label}）`);
+        statusBanner = `<div class="flex items-center justify-between gap-2 text-xs font-bold text-[#b45309] bg-[#fffbeb] border border-[#fde68a] rounded-xl px-2.5 py-1.5">
+          <span>⚠ ${warns.join(' · ')}</span>
+          <button type="button" data-m-goto="3" class="shrink-0 underline text-[#92400e] cursor-pointer">去睇覆蓋</button>
+        </div>`;
+      }
+
+      let html = '';
+      // Sticky Lunch Staggering & Clash Radar
+      html += `<div class="m-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-[#0f172a]">🍱 放飯順序總覽（方便錯開頂更）</span>
+          ${peakAway > 0 ? `<span class="text-[11px] font-bold text-[#64748b] tabular-nums">最多同時 ${peakAway} 人 (${peakTime})</span>` : ''}
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${lunchList.length > 0
+            ? lunchList.map(l => `<span class="px-2 py-1 rounded-lg bg-[#fef3c7] border border-[#fcd34d] text-[#78350f] text-[11px] font-bold whitespace-nowrap tabular-nums">${l.start}–${l.end} ${escHtml(l.name)}</span>`).join('')
+            : '<span class="text-xs text-[#94a3b8]">暫未設定任何 Lunch 時段</span>'}
+        </div>
+        ${statusBanner}
+      </div>`;
+
+      // Per-Colleague Lunch & Break Stepper Cards
+      for (const person of all) {
+        const isIC = person.group === 'ic';
+        const duty = getDutyRange(person);
+        const lmKey = person.lunchMode || 'none';
+        const cfg = LUNCH_MODES[lmKey] || LUNCH_MODES.none;
+        const sorted = sortBlocks(person.blocks || []);
+        const lunches = sorted.filter(b => b.type === 'lunch');
+        const breaks = sorted.filter(b => b.type === 'break');
+        const spanTxt = (duty.start && duty.end) ? `${duty.start}–${duty.end}` : '未設返工時間';
+
+        let lunchRowsHtml = '';
+        if (lmKey !== 'none') {
+          if (lunches.length === 0) {
+            lunchRowsHtml = `<div class="flex items-center justify-between rounded-xl bg-[#fffbeb] border border-[#fde68a] px-3 py-2 text-xs">
+              <span class="font-bold text-[#92400e]">🍱 尚未有 Lunch 方塊</span>
+              <button type="button" data-m-set-lunchmode="${person.id}|${lmKey}" class="px-2.5 py-1 rounded-lg bg-[#f59e0b] text-white font-bold cursor-pointer">自動生成</button>
+            </div>`;
+          } else {
+            lunchRowsHtml = lunches.map(b => {
+              const dur = toMin(b.end) - toMin(b.start);
+              return `<div class="flex items-center justify-between gap-1.5 rounded-xl bg-[#fffbeb] border border-[#fde68a] px-2.5 py-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-[#92400e]">🍱 Lunch (${fmtDuration(dur, true)})</div>
+                  <div class="text-[11px] font-semibold text-[#b45309] tabular-nums">${b.start} – ${b.end}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-m-step-block="${person.id}|${b.id}|-15" class="m-step-btn">-15m</button>
+                  <select data-m-move-block-start="${person.id}|${b.id}" class="m-select-lg text-center px-1.5">${buildMobileTimeOpts(b.start, startM, endM - dur)}</select>
+                  <button type="button" data-m-step-block="${person.id}|${b.id}|15" class="m-step-btn">+15m</button>
+                </div>
+              </div>`;
+            }).join('');
+          }
+        }
+
+        const canSplit30 = cfg.breakMins === 30;
+        const isSplit = breaks.length >= 2;
+        const splitBtnHtml = canSplit30
+          ? `<button type="button" data-m-toggle-split-break="${person.id}" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold border cursor-pointer ${isSplit ? 'bg-[#ffe4e6] text-[#be123c] border-[#fda4af]' : 'bg-white text-[#9f1239] border-[#fda4af]'}">${isSplit ? '⇄ 合返 30m' : '✂ 拆 2×15m'}</button>`
+          : '';
+
+        let breakRowsHtml = '';
+        if (breaks.length === 0) {
+          breakRowsHtml = `<div class="flex items-center justify-between rounded-xl bg-[#fff1f2] border border-[#fecdd3] px-3 py-2 text-xs">
+            <span class="font-bold text-[#9f1239]">☕ 尚未有 Break 方塊</span>
+            <button type="button" data-m-set-lunchmode="${person.id}|${lmKey}" class="px-2.5 py-1 rounded-lg bg-[#f43f5e] text-white font-bold cursor-pointer">自動生成</button>
+          </div>`;
+        } else {
+          breakRowsHtml = breaks.map((b, idx) => {
+            const dur = toMin(b.end) - toMin(b.start);
+            const title = breaks.length > 1 ? `☕ Break ${idx + 1} (${fmtDuration(dur, true)})` : `☕ Break (${fmtDuration(dur, true)})`;
+            return `<div class="flex items-center justify-between gap-1.5 rounded-xl bg-[#fff1f2] border border-[#fecdd3] px-2.5 py-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#881337]">${title}</div>
+                <div class="text-[11px] font-semibold text-[#be123c] tabular-nums">${b.start} – ${b.end}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-m-step-block="${person.id}|${b.id}|-15" class="m-step-btn">-15m</button>
+                <select data-m-move-block-start="${person.id}|${b.id}" class="m-select-lg text-center px-1.5">${buildMobileTimeOpts(b.start, startM, endM - dur)}</select>
+                <button type="button" data-m-step-block="${person.id}|${b.id}|15" class="m-step-btn">+15m</button>
+              </div>
+            </div>`;
+          }).join('');
+        }
+
+        html += `<div class="m-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${isIC ? '<span class="px-1.5 py-0.5 rounded-md text-[11px] font-extrabold bg-[#4f46e5] text-white shrink-0">IC</span>' : ''}
+              <span class="text-base font-extrabold text-[#0f172a] truncate">${escHtml(person.name)}</span>
+              <span class="text-xs font-semibold text-[#64748b] tabular-nums shrink-0">${spanTxt}</span>
+            </div>
+            ${splitBtnHtml}
+          </div>
+
+          <div class="m-seg-wrap grid-cols-3">
+            <button type="button" data-m-set-lunchmode="${person.id}|bring" class="m-seg-btn ${lmKey === 'bring' ? 'is-active-blue' : ''}">帶飯 1h·休30m</button>
+            <button type="button" data-m-set-lunchmode="${person.id}|out" class="m-seg-btn ${lmKey === 'out' ? 'is-active-amber' : ''}">出外 1h15·休15m</button>
+            <button type="button" data-m-set-lunchmode="${person.id}|none" class="m-seg-btn ${lmKey === 'none' ? 'is-active' : ''}">無Lunch·休30m</button>
+          </div>
+
+          ${lunchRowsHtml}
+          ${breakRowsHtml}
+        </div>`;
+      }
+
+      html += `<div class="pt-1 pb-2">
+        <button type="button" data-m-goto="3" class="w-full py-3.5 rounded-2xl bg-[#2563eb] text-white text-sm font-extrabold shadow-sm active:scale-[0.99] cursor-pointer">
+          下一步：編排崗位與頂更 →
+        </button>
+      </div>`;
+      return html;
+    }
+
+    function renderMobileStep3() {
+      const { all } = getStaffSorted();
+      const cov = computeCoverage();
+      const activeSlots = cov.slots.filter(sl => sl.active || sl.photog > 0 || sl.sales > 0);
+      const shortSlots = activeSlots.filter(sl => sl.lowPhotog || sl.lowSales);
+
+      // Group active slots into 30-min tiles (or show 15-min highlight if a 15-min subslot is short!)
+      const stripHtml = activeSlots.map(sl => {
+        const isSel = mobileSelectedCovTime === sl.t;
+        const hasWarn = sl.lowPhotog || sl.lowSales;
+        const tileCls = isSel
+          ? 'bg-[#1e293b] text-white border-[#0f172a] ring-2 ring-[#2563eb]'
+          : (hasWarn
+            ? 'bg-[#fef2f2] border-[#fca5a5] text-[#991b1b]'
+            : 'bg-[#f8fafc] border-[#e2e8f0] text-[#334155]');
+        const pCls = isSel ? 'text-[#93c5fd]' : (sl.lowPhotog ? 'text-[#dc2626] font-extrabold' : 'text-[#1d4ed8]');
+        const sCls = isSel ? 'text-[#6ee7b7]' : (sl.lowSales ? 'text-[#d97706] font-extrabold' : 'text-[#047857]');
+        return `<button type="button" data-m-cov-slot="${sl.t}" class="shrink-0 w-[50px] py-1.5 px-1 rounded-xl border flex flex-col items-center gap-0.5 cursor-pointer transition-all ${tileCls}">
+          <span class="text-[10px] font-bold tabular-nums opacity-85">${sl.label}</span>
+          <span class="text-[10.5px] font-bold tabular-nums leading-none ${pCls}">P:${sl.photog}</span>
+          <span class="text-[10.5px] font-bold tabular-nums leading-none ${sCls}">S:${sl.sales}</span>
+        </button>`;
+      }).join('');
+
+      // Quick 1-Tap Cover Finder Panel when a coverage slot is tapped!
+      let coverPanelHtml = '';
+      if (mobileSelectedCovTime !== null) {
+        const selSlot = cov.slots.find(x => x.t === mobileSelectedCovTime);
+        if (selSlot) {
+          // Find contiguous window of same shortage (or default 30m)
+          let winEnd = selSlot.t + 15;
+          if (selSlot.lowPhotog || selSlot.lowSales) {
+            while (winEnd < cov.opEnd) {
+              const nxt = cov.slots.find(x => x.t === winEnd);
+              if (!nxt) break;
+              if ((selSlot.lowPhotog && nxt.lowPhotog) || (selSlot.lowSales && nxt.lowSales)) {
+                winEnd += 15;
+              } else break;
+            }
+          } else {
+            winEnd = Math.min(cov.opEnd, selSlot.t + 30);
+          }
+          const winRange = `${fromMin(selSlot.t)}–${fromMin(winEnd)}`;
+          const needRole = selSlot.lowPhotog ? 'photog' : (selSlot.lowSales ? 'sales' : '');
+
+          // List colleagues on duty and NOT on Lunch/Break during selSlot.t
+          const candidates = all.map(p => {
+            const duty = getDutyRange(p);
+            const inDuty = duty.start && duty.end && toMin(duty.start) <= selSlot.t && toMin(duty.end) > selSlot.t;
+            const blk = (p.blocks || []).find(b => toMin(b.start) <= selSlot.t && toMin(b.end) > selSlot.t);
+            const curRole = blk ? blk.type : (inDuty ? duty.mode : 'off');
+            return { person: p, inDuty, curRole };
+          }).filter(c => c.curRole !== 'off' && c.curRole !== 'lunch' && c.curRole !== 'break');
+
+          const candRows = candidates.map(c => {
+            const roleLabel = c.curRole === 'photog' ? '現做 Photog' : (c.curRole === 'sales' ? '現做 Sales' : (c.curRole === 'duty' ? '未派崗位' : '備註中'));
+            return `<div class="flex items-center justify-between gap-2 py-1.5 border-t border-[#e2e8f0] text-xs">
+              <div class="min-w-0">
+                <span class="font-extrabold text-[#0f172a]">${escHtml(c.person.name)}</span>
+                <span class="text-[11px] text-[#64748b] ml-1">${roleLabel}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${c.curRole !== 'photog' ? `<button type="button" data-m-quick-cover="${c.person.id}|${selSlot.t}|${winEnd}|photog" class="px-2 py-1 rounded-lg bg-[#dbeafe] text-[#1e3a8a] font-bold text-[11px] cursor-pointer">派 Photog</button>` : ''}
+                ${c.curRole !== 'sales' ? `<button type="button" data-m-quick-cover="${c.person.id}|${selSlot.t}|${winEnd}|sales" class="px-2 py-1 rounded-lg bg-[#d1fae5] text-[#065f46] font-bold text-[11px] cursor-pointer">派 Sales</button>` : ''}
+              </div>
+            </div>`;
+          }).join('');
+
+          coverPanelHtml = `<div class="mt-2 pt-2 border-t border-[#e2e8f0] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-[#0f172a]">⚡ 快速頂更：${winRange}${needRole ? `（欠 ${needRole === 'photog' ? 'Photog' : 'Sales'}）` : ''}</span>
+              <button type="button" data-m-close-cov class="text-xs font-bold text-[#64748b] px-1.5 py-0.5 cursor-pointer">收起 ✕</button>
+            </div>
+            <div class="max-h-44 overflow-y-auto">${candRows || '<p class="text-xs text-[#94a3b8] py-1">此時段沒有空閒在值同事</p>'}</div>
+          </div>`;
+        }
+      }
+
+      let html = '';
+      // Coverage Heat Strip Card
+      html += `<div class="m-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-[#0f172a]">📊 人手覆蓋（點紅格即時搵人頂更）</span>
+          ${shortSlots.length > 0
+            ? `<button type="button" data-m-cov-slot="${shortSlots[0].t}" class="px-2 py-0.5 rounded-full bg-[#fef2f2] border border-[#fca5a5] text-[#dc2626] text-[11px] font-extrabold cursor-pointer">⚠ ${shortSlots.length} 格缺人</button>`
+            : `<span class="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857] text-[11px] font-extrabold">✅ 全日達標</span>`}
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${stripHtml}
+        </div>
+        ${coverPanelHtml}
+      </div>`;
+
+      // Staff Filter Pill Bar
+      html += `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <button type="button" data-m-filter-staff="all" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border cursor-pointer ${mobileFilterStaffId === 'all' ? 'bg-[#0f172a] text-white border-[#0f172a]' : 'bg-white text-[#475569] border-[#e2e8f0]'}">全部 (${all.length})</button>
+        ${all.map(p => `<button type="button" data-m-filter-staff="${p.id}" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border cursor-pointer ${mobileFilterStaffId === p.id ? 'bg-[#2563eb] text-white border-[#2563eb]' : 'bg-white text-[#475569] border-[#e2e8f0]'}">${p.group === 'ic' ? 'IC ' : ''}${escHtml(p.name)}</button>`).join('')}
+      </div>`;
+
+      // Per-Colleague Role Breakdown Cards
+      const visibleStaff = mobileFilterStaffId === 'all' ? all : all.filter(p => p.id === mobileFilterStaffId);
+      const opSpan = Math.max(60, cov.opEnd - cov.opStart);
+
+      for (const person of visibleStaff) {
+        const isIC = person.group === 'ic';
+        const st = getStaffStats(person);
+        const duty = getDutyRange(person);
+        const items = getPersonChronologicalTimeline(person);
+
+        const baseChipCls = duty.mode === 'photog'
+          ? 'bg-[#eff6ff] text-[#1d4ed8] border-[#93c5fd]'
+          : (isIC || duty.mode === 'sales'
+            ? 'bg-[#ecfdf5] text-[#047857] border-[#6ee7b7]'
+            : 'bg-[#f8fafc] text-[#475569] border-[#cbd5e1]');
+        const baseChipTxt = isIC ? 'IC 底更: Sales' : (duty.mode === 'photog' ? '底更: Photog ⇄' : (duty.mode === 'sales' ? '底更: Sales ⇄' : '底更: duty ⇄'));
+
+        // Proportional mini day-bar
+        const barSegs = items.map(it => {
+          const leftPct = Math.max(0, ((it.startM - cov.opStart) / opSpan) * 100);
+          const wPct = Math.max(1.2, ((it.endM - it.startM) / opSpan) * 100);
+          let bg = '#cbd5e1';
+          if (it.kind === 'gap') {
+            bg = (it.isIC || it.mode === 'sales') ? '#6ee7b7' : (it.mode === 'photog' ? '#93c5fd' : '#cbd5e1');
+          } else {
+            const cMap = { photog: '#3b82f6', sales: '#10b981', lunch: '#f59e0b', break: '#f43f5e', other: '#8b5cf6' };
+            bg = cMap[it.type] || '#8b5cf6';
+          }
+          return `<div style="position:absolute;left:${leftPct}%;width:${wPct}%;top:0;bottom:0;background:${bg};border-right:1px solid #fff"></div>`;
+        }).join('');
+
+        // Chronological interactive rows
+        const rowsHtml = items.length > 0 ? items.map(it => {
+          const durTxt = fmtDuration(it.endM - it.startM, true);
+          if (it.kind === 'gap') {
+            const isS = it.isIC || it.mode === 'sales';
+            const isP = !it.isIC && it.mode === 'photog';
+            const rowCls = isS ? 'duty-gap-sales' : (isP ? 'duty-gap-photog' : 'duty-gap-duty');
+            const titleTxt = it.isIC ? it.label : (isP ? 'Photog（底更）' : (isS ? 'Sales（底更）' : 'duty time（未派崗位）'));
+            return `<div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${rowCls}">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate">${escHtml(titleTxt)}</div>
+                <div class="text-[11px] font-semibold opacity-90 tabular-nums">${it.start}–${it.end} (${durTxt})</div>
+              </div>
+              <button type="button" data-m-open-sheet-gap="${person.id}|${it.start}|${it.end}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white/90 border border-black/10 text-[11px] font-bold text-[#0f172a] shadow-2xs cursor-pointer">轉崗 / 切段</button>
+            </div>`;
+          } else {
+            const info = SHIFT_TYPES[it.type] || SHIFT_TYPES.other;
+            const titleTxt = it.label || info.label;
+            return `<div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${info.css}">
+              <div class="flex-1 min-w-0 cursor-pointer" data-m-open-sheet-edit="${person.id}|${it.id}">
+                <div class="text-xs font-extrabold truncate">${escHtml(titleTxt)}</div>
+                <div class="text-[11px] font-semibold opacity-90 tabular-nums">${it.start}–${it.end} (${durTxt})</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-m-open-sheet-edit="${person.id}|${it.id}" class="px-2 py-1 rounded-lg bg-white/75 text-[11px] font-bold text-[#0f172a] cursor-pointer">改</button>
+                <button type="button" data-m-del-block="${person.id}|${it.id}" class="w-7 h-7 rounded-lg bg-white/75 text-xs font-bold text-[#dc2626] flex items-center justify-center cursor-pointer" title="刪除此段">✕</button>
+              </div>
+            </div>`;
+          }
+        }).join('') : `<p class="text-xs text-[#94a3b8] text-center py-2">尚未設定時段，請點「+ 轉崗／備註」或返第 1 步設返工時間</p>`;
+
+        html += `<div class="m-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                ${isIC ? '<span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-extrabold bg-[#4f46e5] text-white shrink-0">IC</span>' : ''}
+                <span class="text-base font-extrabold text-[#0f172a] truncate">${escHtml(person.name)}</span>
+                ${!isIC && duty.start && duty.end
+                  ? `<button type="button" data-m-cycle-mode="${person.id}" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer ${baseChipCls}">${baseChipTxt}</button>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${baseChipCls}">${baseChipTxt}</span>`}
+              </div>
+              <div class="text-[11px] font-semibold text-[#64748b] tabular-nums mt-0.5">
+                ${st.photog ? `Photog ${fmtDuration(st.photog, true)}` : ''}${st.photog && st.sales ? ' · ' : ''}${st.sales ? `Sales ${fmtDuration(st.sales, true)}` : ''}${!st.photog && !st.sales ? '未計崗位時數' : ''}
+              </div>
+            </div>
+            <button type="button" data-m-open-sheet-add="${person.id}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#2563eb] text-white text-xs font-bold cursor-pointer">+ 轉崗／備註</button>
+          </div>
+
+          <div class="relative h-2.5 rounded-full bg-[#f1f5f9] overflow-hidden border border-[#e2e8f0]">${barSegs}</div>
+
+          <div class="space-y-1.5">
+            ${rowsHtml}
+          </div>
+        </div>`;
+      }
+
+      html += `<div class="pt-1 pb-2">
+        <button type="button" data-m-goto="4" class="w-full py-3.5 rounded-2xl bg-[#059669] text-white text-sm font-extrabold shadow-sm active:scale-[0.99] cursor-pointer">
+          下一步：預覽 PDF 及出圖 →
+        </button>
+      </div>`;
+      return html;
+    }
+
+    function renderMobileStep4() {
+      const isPortrait = (state.orientation || 'portrait') === 'portrait';
+      const isPink = state.pdfTheme === 'zoda_pink';
+      const waText = generateWhatsAppText();
+
+      let html = '';
+      // Primary 2x2 Export Action Grid
+      html += `<div class="m-card p-3.5 space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="m-seg-wrap grid-cols-2">
+            <button type="button" data-m-set-orient="portrait" class="m-seg-btn ${isPortrait ? 'is-active' : ''}">直向 A4</button>
+            <button type="button" data-m-set-orient="landscape" class="m-seg-btn ${!isPortrait ? 'is-active' : ''}">橫向 A4</button>
+          </div>
+          <div class="m-seg-wrap grid-cols-2">
+            <button type="button" data-m-set-theme="zoda" class="m-seg-btn ${!isPink ? 'is-active-blue' : ''}">ZODA 淡藍</button>
+            <button type="button" data-m-set-theme="zoda_pink" class="m-seg-btn ${isPink ? 'is-active-amber' : ''}">ZODA 粉紅</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-m-export-pdf class="py-3 px-2 rounded-xl bg-[#2563eb] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] cursor-pointer">
+            <span>📄</span><span>下載 PDF 更表</span>
+          </button>
+          <button type="button" data-m-export-png class="py-3 px-2 rounded-xl bg-[#059669] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] cursor-pointer">
+            <span>🖼</span><span>儲存圖片 (PNG)</span>
+          </button>
+          <button type="button" data-m-copy-wa class="py-3 px-2 rounded-xl bg-[#0f172a] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] cursor-pointer">
+            <span>💬</span><span>複製 WhatsApp</span>
+          </button>
+          <button type="button" data-m-save-history class="py-3 px-2 rounded-xl bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] cursor-pointer">
+            <span>☁</span><span>存紀錄／雲端</span>
+          </button>
+        </div>
+      </div>`;
+
+      // High-Res Live PDF Poster Preview
+      html += `<div class="m-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-[#0f172a]">✨ 實時更表預覽（與 PDF / PNG 一致）</span>
+          <span class="text-[11px] font-semibold text-[#64748b]">${isPortrait ? '直向手機最佳' : '橫向總覽'}</span>
+        </div>
+        <div id="m-poster-preview-wrap" class="space-y-2.5 bg-[#f8fafc] rounded-xl p-2 border border-[#e2e8f0] min-h-[240px] flex flex-col items-center justify-center">
+          <span class="text-xs text-[#94a3b8]">正在渲染高畫質預覽…</span>
+        </div>
+      </div>`;
+
+      // Collapsible WhatsApp Text Preview
+      html += `<div class="m-card overflow-hidden">
+        <button type="button" data-m-toggle-acc="text" class="w-full px-3.5 py-3 flex items-center justify-between text-xs font-extrabold text-[#0f172a] cursor-pointer">
+          <span>💬 檢視 WhatsApp 文字版</span>
+          <span class="text-[#64748b]">${mobileAccordions.text ? '收起 ▲' : '展開 ▼'}</span>
+        </button>
+        ${mobileAccordions.text ? `<div class="px-3.5 pb-3.5 space-y-2 border-t border-[#e2e8f0] pt-2.5">
+          <pre class="text-xs bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-2.5 overflow-x-auto max-h-72 overflow-y-auto whitespace-pre-wrap font-mono leading-relaxed text-[#0f172a]">${escHtml(waText)}</pre>
+          <button type="button" data-m-copy-wa class="w-full py-2.5 rounded-xl bg-[#0f172a] text-white text-xs font-bold cursor-pointer">一鍵複製 WhatsApp 文字</button>
+        </div>` : ''}
+      </div>`;
+
+      // Collapsible IC Notes Editor
+      html += `<div class="m-card overflow-hidden">
+        <button type="button" data-m-toggle-acc="notes" class="w-full px-3.5 py-3 flex items-center justify-between text-xs font-extrabold text-[#0f172a] cursor-pointer">
+          <span>📝 編輯當值注意事項 (${(state.notes || []).length} 條)</span>
+          <span class="text-[#64748b]">${mobileAccordions.notes ? '收起 ▲' : '展開 ▼'}</span>
+        </button>
+        ${mobileAccordions.notes ? `<div class="px-3.5 pb-3.5 space-y-2 border-t border-[#e2e8f0] pt-2.5">
+          ${(state.notes || []).map((n, idx) => `<div class="flex items-start gap-1.5">
+            <span class="text-xs font-bold text-[#64748b] pt-2 w-4 shrink-0">${idx + 1}.</span>
+            <textarea data-m-note-idx="${idx}" rows="2" class="flex-1 text-xs bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-2 text-[#0f172a] focus:bg-white focus:border-[#2563eb] focus:outline-none">${escHtml(n)}</textarea>
+            <button type="button" data-m-del-note="${idx}" class="w-7 h-7 mt-1 rounded-lg bg-[#fef2f2] text-[#dc2626] text-xs font-bold shrink-0 cursor-pointer">✕</button>
+          </div>`).join('')}
+          <button type="button" data-m-add-note class="w-full py-2 rounded-xl border border-dashed border-[#94a3b8] text-xs font-bold text-[#475569] cursor-pointer">+ 新增注意事項</button>
+        </div>` : ''}
+      </div>`;
+
+      // Collapsible Advanced Tools
+      html += `<div class="m-card overflow-hidden">
+        <button type="button" data-m-toggle-acc="tools" class="w-full px-3.5 py-3 flex items-center justify-between text-xs font-extrabold text-[#0f172a] cursor-pointer">
+          <span>⚙ 進階工具與完整時間軸</span>
+          <span class="text-[#64748b]">${mobileAccordions.tools ? '收起 ▲' : '展開 ▼'}</span>
+        </button>
+        ${mobileAccordions.tools ? `<div class="px-3.5 pb-3.5 space-y-2.5 border-t border-[#e2e8f0] pt-2.5">
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" data-m-open-import class="py-2.5 px-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] font-bold text-[#334155] cursor-pointer">📋 貼上文字匯入</button>
+            <button type="button" data-m-open-history class="py-2.5 px-2 rounded-xl border border-[#0284c7]/35 bg-[#f0f9ff] font-bold text-[#0369a1] cursor-pointer">🕒 歷史 / 雲端設定</button>
+            <button type="button" data-m-switch-desktop class="py-2.5 px-2 rounded-xl border border-[#4f46e5]/35 bg-[#eef2ff] font-bold text-[#4338ca] cursor-pointer">💻 切換完整時間軸</button>
+            <button type="button" data-m-reset-sample class="py-2.5 px-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] font-bold text-[#64748b] cursor-pointer">↺ 重設 18/12 範例</button>
+          </div>
+        </div>` : ''}
+      </div>`;
+      return html;
+    }
+
+    function renderMobilePosterPreview() {
+      const wrap = document.getElementById('m-poster-preview-wrap');
+      if (!wrap) return;
+      const canvases = renderPosterCanvases();
+      wrap.innerHTML = '';
+      canvases.forEach((canvas, idx) => {
+        const img = document.createElement('img');
+        img.src = canvas.toDataURL('image/png');
+        img.alt = `更表預覽 第 ${idx + 1} 頁`;
+        img.className = 'w-full h-auto rounded-lg shadow-sm border border-[#e2e8f0] bg-white block';
+        wrap.appendChild(img);
+      });
+    }
+
+    function renderMobileUI() {
+      if (uiMode !== 'mobile') return;
+      renderMobileTopAndNav();
+      const body = document.getElementById('mobile-step-body');
+      if (!body) return;
+      if (mobileStep === 1) body.innerHTML = renderMobileStep1();
+      else if (mobileStep === 2) body.innerHTML = renderMobileStep2();
+      else if (mobileStep === 3) body.innerHTML = renderMobileStep3();
+      else {
+        body.innerHTML = renderMobileStep4();
+        requestAnimationFrame(() => renderMobilePosterPreview());
+      }
+    }
+
+    // ==================== MOBILE SHIFT BOTTOM SHEET ====================
+    function syncMobileSheetUI() {
+      if (!mobileSheetCtx) return;
+      const role = mobileSheetCtx.role || 'photog';
+      const activeStyles = {
+        photog: 'bg-[#dbeafe] text-[#1e3a8a] border-[#3b82f6] ring-2 ring-[#3b82f6]/30',
+        sales: 'bg-[#d1fae5] text-[#065f46] border-[#10b981] ring-2 ring-[#10b981]/30',
+        lunch: 'bg-[#fef3c7] text-[#78350f] border-[#f59e0b] ring-2 ring-[#f59e0b]/30',
+        break: 'bg-[#ffe4e6] text-[#881337] border-[#f43f5e] ring-2 ring-[#f43f5e]/30',
+        other: 'bg-[#ede9fe] text-[#4c1d95] border-[#8b5cf6] ring-2 ring-[#8b5cf6]/30'
+      };
+      document.querySelectorAll('#m-sheet-role-grid [data-ms-role]').forEach(btn => {
+        const r = btn.dataset.msRole;
+        btn.className = `ms-role-btn py-2 px-1 rounded-xl border text-xs font-bold text-center cursor-pointer transition-all ${r === role ? activeStyles[r] : 'bg-[#f8fafc] text-[#64748b] border-[#e2e8f0]'}`;
+      });
+      const sSel = document.getElementById('m-sheet-start');
+      const eSel = document.getElementById('m-sheet-end');
+      const durBadge = document.getElementById('m-sheet-dur-badge');
+      const diff = toMin(eSel.value) - toMin(sSel.value);
+      if (durBadge) {
+        durBadge.textContent = diff > 0 ? `時長：${fmtDuration(diff, true)}` : '⚠ 結束時間須晚過開始';
+        durBadge.className = `text-xs font-extrabold tabular-nums ${diff > 0 ? 'text-[#2563eb]' : 'text-[#dc2626]'}`;
+      }
+    }
+
+    function openMobileShiftSheet({ staffId, blockId = null, gapStart = null, gapEnd = null }) {
+      const person = state.staff.find(s => s.id === staffId);
+      if (!person) return;
+      const existing = blockId ? (person.blocks || []).find(b => b.id === blockId) : null;
+      const duty = getDutyRange(person);
+
+      // Pick smart default role: when tapping a gap of Photog, default to Sales (most common swap!), and vice versa!
+      let defaultRole = 'photog';
+      if (existing) {
+        defaultRole = existing.type;
+      } else if (duty.isIC) {
+        defaultRole = 'other';
+      } else if (duty.mode === 'photog') {
+        defaultRole = 'sales';
+      } else if (duty.mode === 'sales') {
+        defaultRole = 'photog';
+      }
+
+      const startBound = state.startHour * 60;
+      const endBound = state.endHour * 60;
+      const sSel = document.getElementById('m-sheet-start');
+      const eSel = document.getElementById('m-sheet-end');
+      sSel.innerHTML = buildMobileTimeOpts('', startBound, endBound - 15);
+      eSel.innerHTML = buildMobileTimeOpts('', startBound + 15, endBound);
+
+      let initS = existing ? existing.start : (gapStart || duty.start || '14:00');
+      let initE = existing ? existing.end : (gapEnd || fromMin(Math.min(endBound, toMin(initS) + 60)));
+      // When opening on a long gap (>2h), default to a clean 1h slice (with 1-tap "整段" button right there!)
+      if (!existing && gapStart && gapEnd && (toMin(gapEnd) - toMin(gapStart)) > 120) {
+        initE = fromMin(toMin(gapStart) + 60);
+      }
+
+      mobileSheetCtx = { staffId, blockId: existing ? existing.id : null, gapStart, gapEnd, role: defaultRole };
+      document.getElementById('m-sheet-title').textContent = existing
+        ? `${person.name} · 編輯時段`
+        : `${person.name} · 轉崗／加時段`;
+      document.getElementById('m-sheet-subtitle').textContent = gapStart && gapEnd
+        ? `原底更時段：${gapStart}–${gapEnd}（儲存後自動切開，唔會食晒原有時間）`
+        : `儲存後自動處理重疊時段`;
+      sSel.value = initS;
+      eSel.value = initE;
+      document.getElementById('m-sheet-label').value = existing ? (existing.label || '') : '';
+      document.getElementById('m-sheet-delete').classList.toggle('hidden', !existing);
+      const fillBtn = document.getElementById('m-sheet-fill-gap');
+      if (fillBtn) fillBtn.classList.toggle('hidden', !(gapStart && gapEnd));
+
+      syncMobileSheetUI();
+      document.getElementById('mobile-shift-sheet').classList.add('is-open');
+    }
+
+    function closeMobileShiftSheet() {
+      document.getElementById('mobile-shift-sheet').classList.remove('is-open');
+      mobileSheetCtx = null;
+    }
+
     // ==================== MAIN RENDER ====================
     function renderAll() {
       renderHeader();
+      if (uiMode === 'mobile') {
+        renderMobileUI();
+        return;
+      }
       renderGantt();
       renderStaffEditor();
       renderNotesAndText();
@@ -5421,7 +6626,8 @@
     // ==================== EVENT WIRING ====================
     function init() {
       syncCustomLogoImage(() => {
-        if (activeTab === 'preview') renderPosterPreview();
+        if (uiMode === 'mobile' && mobileStep === 4) renderMobilePosterPreview();
+        else if (activeTab === 'preview') renderPosterPreview();
       });
       // Populate start/end hour selectors
       const shSel = document.getElementById('select-start-hour');
@@ -6279,7 +7485,7 @@
         });
       });
       window.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { closeBlockModal(); closeStaffModal(); closeImportModal(); return; }
+        if (e.key === 'Escape') { closeBlockModal(); closeStaffModal(); closeImportModal(); closeMobileShiftSheet(); return; }
         const tag = (e.target && e.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
@@ -6291,6 +7497,417 @@
         }
       });
 
+      // ==================== MOBILE WIZARD EVENT WIRING ====================
+      const btnSwitchMobile = document.getElementById('btn-switch-mobile');
+      if (btnSwitchMobile) btnSwitchMobile.addEventListener('click', () => {
+        applyUiMode('mobile', true);
+        showToast('已切換為手機簡易四步編更版');
+      });
+      const btnSwitchDesktop = document.getElementById('m-btn-switch-desktop');
+      if (btnSwitchDesktop) btnSwitchDesktop.addEventListener('click', () => {
+        applyUiMode('desktop', true);
+        showToast('已切換為完整時間軸版');
+      });
+      const mUndoBtn = document.getElementById('m-btn-undo');
+      if (mUndoBtn) mUndoBtn.addEventListener('click', undo);
+      const mHistBtn = document.getElementById('m-btn-history');
+      if (mHistBtn) mHistBtn.addEventListener('click', () => openHistoryModal(false));
+
+      document.getElementById('mobile-bottom-nav').addEventListener('click', e => {
+        const btn = e.target.closest('[data-m-step]');
+        if (btn) setMobileStep(Number(btn.dataset.mStep));
+      });
+
+      const mBody = document.getElementById('mobile-step-body');
+      mBody.addEventListener('click', e => {
+        const gotoBtn = e.target.closest('[data-m-goto]');
+        if (gotoBtn) { setMobileStep(Number(gotoBtn.dataset.mGoto)); return; }
+
+        if (e.target.closest('[data-m-next-day]')) {
+          document.getElementById('btn-next-day').click();
+          return;
+        }
+        if (e.target.closest('[data-m-open-history]')) {
+          openHistoryModal(false);
+          return;
+        }
+        if (e.target.closest('[data-m-add-staff]')) {
+          openStaffModal(null);
+          return;
+        }
+        const editStaffBtn = e.target.closest('[data-m-edit-staff]');
+        if (editStaffBtn) {
+          openStaffModal(editStaffBtn.dataset.mEditStaff);
+          return;
+        }
+        const presetDutyBtn = e.target.closest('[data-m-preset-duty]');
+        if (presetDutyBtn) {
+          const [sid, ps, pe] = presetDutyBtn.dataset.mPresetDuty.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          if (person) {
+            pushHistory();
+            setDutyRange(person, ps, pe);
+            saveState();
+            renderAll();
+            showToast(`已設定 ${person.name} 返工放工：${ps}–${pe}`);
+          }
+          return;
+        }
+        const setModeBtn = e.target.closest('[data-m-set-dutymode]');
+        if (setModeBtn) {
+          const [sid, mode] = setModeBtn.dataset.mSetDutymode.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          if (person && person.group !== 'ic') {
+            pushHistory();
+            person.dutyMode = mode;
+            if (!person.dutyStart || !person.dutyEnd) {
+              setDutyRange(person, '11:00', '20:00');
+            }
+            saveState();
+            renderAll();
+            const labelMap = { photog: '主做 Photog（淡藍底更）', sales: '主做 Sales（淺綠底更）', duty: '淨記返工時間' };
+            showToast(`${person.name}：${labelMap[mode] || mode}`);
+          }
+          return;
+        }
+        const setLunchBtn = e.target.closest('[data-m-set-lunchmode]');
+        if (setLunchBtn) {
+          const [sid, mode] = setLunchBtn.dataset.mSetLunchmode.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          if (person) {
+            pushHistory();
+            person.lunchMode = mode;
+            syncLunchAndBreakBlocks(person, mode);
+            saveState();
+            renderAll();
+            const cfg = LUNCH_MODES[mode] || LUNCH_MODES.none;
+            const summary = cfg.mins > 0 ? `Lunch ${fmtDuration(cfg.mins, true)} ＋ Break ${cfg.breakMins}m` : `無 Lunch ＋ Break ${cfg.breakMins}m`;
+            showToast(`已更新 ${person.name}：${summary}`);
+          }
+          return;
+        }
+        const stepBlkBtn = e.target.closest('[data-m-step-block]');
+        if (stepBlkBtn) {
+          const [sid, bid, deltaStr] = stepBlkBtn.dataset.mStepBlock.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          const blk = person && person.blocks.find(b => b.id === bid);
+          if (person && blk) {
+            mobileMoveBlockStart(person, blk, toMin(blk.start) + Number(deltaStr));
+          }
+          return;
+        }
+        const splitBrkBtn = e.target.closest('[data-m-toggle-split-break]');
+        if (splitBrkBtn) {
+          const person = state.staff.find(s => s.id === splitBrkBtn.dataset.mToggleSplitBreak);
+          if (person) mobileToggleSplitBreak(person);
+          return;
+        }
+        const covSlotBtn = e.target.closest('[data-m-cov-slot]');
+        if (covSlotBtn) {
+          const t = Number(covSlotBtn.dataset.mCovSlot);
+          mobileSelectedCovTime = (mobileSelectedCovTime === t) ? null : t;
+          renderMobileUI();
+          return;
+        }
+        if (e.target.closest('[data-m-close-cov]')) {
+          mobileSelectedCovTime = null;
+          renderMobileUI();
+          return;
+        }
+        const quickCoverBtn = e.target.closest('[data-m-quick-cover]');
+        if (quickCoverBtn) {
+          const [sid, sM, eM, role] = quickCoverBtn.dataset.mQuickCover.split('|');
+          mobileQuickAssignCover(sid, Number(sM), Number(eM), role);
+          return;
+        }
+        const filterBtn = e.target.closest('[data-m-filter-staff]');
+        if (filterBtn) {
+          mobileFilterStaffId = filterBtn.dataset.mFilterStaff;
+          renderMobileUI();
+          return;
+        }
+        const cycleModeBtn = e.target.closest('[data-m-cycle-mode]');
+        if (cycleModeBtn) {
+          const person = state.staff.find(s => s.id === cycleModeBtn.dataset.mCycleMode);
+          if (person && person.group !== 'ic') {
+            pushHistory();
+            const nxt = cycleStaffDutyMode(person);
+            saveState();
+            renderAll();
+            showToast(`${person.name} 底更已切換為 ${nxt === 'photog' ? 'Photog' : (nxt === 'sales' ? 'Sales' : 'duty time')}`);
+          }
+          return;
+        }
+        const addSheetBtn = e.target.closest('[data-m-open-sheet-add]');
+        if (addSheetBtn) {
+          openMobileShiftSheet({ staffId: addSheetBtn.dataset.mOpenSheetAdd });
+          return;
+        }
+        const gapSheetBtn = e.target.closest('[data-m-open-sheet-gap]');
+        if (gapSheetBtn) {
+          const [sid, gs, ge] = gapSheetBtn.dataset.mOpenSheetGap.split('|');
+          openMobileShiftSheet({ staffId: sid, gapStart: gs, gapEnd: ge });
+          return;
+        }
+        const editSheetBtn = e.target.closest('[data-m-open-sheet-edit]');
+        if (editSheetBtn) {
+          const [sid, bid] = editSheetBtn.dataset.mOpenSheetEdit.split('|');
+          openMobileShiftSheet({ staffId: sid, blockId: bid });
+          return;
+        }
+        const delBlkBtn = e.target.closest('[data-m-del-block]');
+        if (delBlkBtn) {
+          const [sid, bid] = delBlkBtn.dataset.mDelBlock.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          if (person) {
+            const targetBlk = person.blocks.find(b => b.id === bid);
+            pushHistory();
+            person.blocks = person.blocks.filter(b => b.id !== bid);
+            if (targetBlk) {
+              healVacatedSlot(person, toMin(targetBlk.start), toMin(targetBlk.end), null, 0);
+              mergeAdjacentSameType(person);
+            }
+            saveState();
+            renderAll();
+            showToast(`已刪除時段（底更已自動還原）`);
+          }
+          return;
+        }
+        const orientBtn = e.target.closest('[data-m-set-orient]');
+        if (orientBtn) {
+          state.orientation = orientBtn.dataset.mSetOrient;
+          saveState();
+          renderAll();
+          return;
+        }
+        const themeBtn = e.target.closest('[data-m-set-theme]');
+        if (themeBtn) {
+          state.pdfTheme = themeBtn.dataset.mSetTheme;
+          saveState();
+          renderAll();
+          return;
+        }
+        if (e.target.closest('[data-m-export-pdf]')) { exportPdf(); return; }
+        if (e.target.closest('[data-m-export-png]')) { exportPng(); return; }
+        if (e.target.closest('[data-m-copy-wa]')) { copyTextHandler(); return; }
+        if (e.target.closest('[data-m-save-history]')) { upsertHistoryRecord(state, { silent: false }); return; }
+        const accBtn = e.target.closest('[data-m-toggle-acc]');
+        if (accBtn) {
+          const k = accBtn.dataset.mToggleAcc;
+          mobileAccordions[k] = !mobileAccordions[k];
+          renderMobileUI();
+          return;
+        }
+        if (e.target.closest('[data-m-add-note]')) {
+          pushHistory();
+          state.notes = Array.isArray(state.notes) ? state.notes : [];
+          state.notes.push('');
+          saveState();
+          renderMobileUI();
+          return;
+        }
+        const delNoteBtn = e.target.closest('[data-m-del-note]');
+        if (delNoteBtn) {
+          const idx = Number(delNoteBtn.dataset.mDelNote);
+          pushHistory();
+          state.notes.splice(idx, 1);
+          saveState();
+          renderMobileUI();
+          return;
+        }
+        if (e.target.closest('[data-m-open-import]')) { openImportModal(); return; }
+        if (e.target.closest('[data-m-switch-desktop]')) { applyUiMode('desktop', true); return; }
+        if (e.target.closest('[data-m-reset-sample]')) { document.getElementById('btn-reset-sample').click(); return; }
+      });
+
+      mBody.addEventListener('change', e => {
+        const dateInp = e.target.closest('[data-m-date]');
+        if (dateInp) {
+          state.date = dateInp.value;
+          saveState();
+          renderAll();
+          return;
+        }
+        const dsSel = e.target.closest('[data-m-duty-start]');
+        const deSel = e.target.closest('[data-m-duty-end]');
+        if (dsSel || deSel) {
+          const sid = dsSel ? dsSel.dataset.mDutyStart : deSel.dataset.mDutyEnd;
+          const person = state.staff.find(s => s.id === sid);
+          if (!person) return;
+          const startEl = mBody.querySelector(`[data-m-duty-start="${sid}"]`);
+          const endEl = mBody.querySelector(`[data-m-duty-end="${sid}"]`);
+          const sVal = startEl ? startEl.value : '';
+          const eVal = endEl ? endEl.value : '';
+          if (!sVal && !eVal && person.group !== 'ic') {
+            pushHistory();
+            setDutyRange(person, '', '');
+            saveState();
+            renderAll();
+            return;
+          }
+          if (!sVal || !eVal) {
+            const defS = sVal || '11:00';
+            const defE = eVal || fromMin(Math.min(state.endHour * 60, toMin(defS) + 540));
+            pushHistory();
+            setDutyRange(person, defS, defE);
+            saveState();
+            renderAll();
+            return;
+          }
+          if (toMin(eVal) <= toMin(sVal)) {
+            showToast('放工時間必須晚過返工時間');
+            renderMobileUI();
+            return;
+          }
+          pushHistory();
+          setDutyRange(person, sVal, eVal);
+          saveState();
+          renderAll();
+          return;
+        }
+        const moveStartSel = e.target.closest('[data-m-move-block-start]');
+        if (moveStartSel) {
+          const [sid, bid] = moveStartSel.dataset.mMoveBlockStart.split('|');
+          const person = state.staff.find(s => s.id === sid);
+          const blk = person && person.blocks.find(b => b.id === bid);
+          if (person && blk) {
+            mobileMoveBlockStart(person, blk, toMin(moveStartSel.value));
+          }
+          return;
+        }
+      });
+
+      let mNoteTimer = null;
+      mBody.addEventListener('input', e => {
+        const noteTa = e.target.closest('[data-m-note-idx]');
+        if (noteTa) {
+          const idx = Number(noteTa.dataset.mNoteIdx);
+          state.notes[idx] = noteTa.value;
+          saveState();
+          clearTimeout(mNoteTimer);
+          mNoteTimer = setTimeout(() => {
+            if (uiMode === 'mobile' && mobileStep === 4) renderMobilePosterPreview();
+          }, 350);
+        }
+      });
+
+      // Mobile Shift Bottom Sheet Listeners
+      const mSheet = document.getElementById('mobile-shift-sheet');
+      mSheet.addEventListener('click', e => {
+        if (e.target === mSheet) { closeMobileShiftSheet(); return; }
+        const roleBtn = e.target.closest('[data-ms-role]');
+        if (roleBtn && mobileSheetCtx) {
+          mobileSheetCtx.role = roleBtn.dataset.msRole;
+          syncMobileSheetUI();
+          return;
+        }
+        const stepBtn = e.target.closest('[data-ms-step]');
+        if (stepBtn && mobileSheetCtx) {
+          const [which, deltaStr] = stepBtn.dataset.msStep.split(':');
+          const delta = Number(deltaStr);
+          const sSel = document.getElementById('m-sheet-start');
+          const eSel = document.getElementById('m-sheet-end');
+          const minB = state.startHour * 60;
+          const maxB = state.endHour * 60;
+          if (which === 'start') {
+            const nxt = Math.max(minB, Math.min(maxB - 15, toMin(sSel.value) + delta));
+            sSel.value = fromMin(nxt);
+            if (toMin(eSel.value) <= nxt) eSel.value = fromMin(Math.min(maxB, nxt + 15));
+          } else {
+            const nxt = Math.max(toMin(sSel.value) + 15, Math.min(maxB, toMin(eSel.value) + delta));
+            eSel.value = fromMin(nxt);
+          }
+          syncMobileSheetUI();
+          return;
+        }
+        const durBtn = e.target.closest('[data-ms-dur]');
+        if (durBtn && mobileSheetCtx) {
+          const dur = Number(durBtn.dataset.msDur);
+          const sSel = document.getElementById('m-sheet-start');
+          const eSel = document.getElementById('m-sheet-end');
+          const nxtE = Math.min(state.endHour * 60, toMin(sSel.value) + dur);
+          eSel.value = fromMin(Math.max(toMin(sSel.value) + 15, nxtE));
+          syncMobileSheetUI();
+          return;
+        }
+        const presetBtn = e.target.closest('[data-ms-preset]');
+        if (presetBtn && mobileSheetCtx) {
+          const txt = presetBtn.dataset.msPreset;
+          document.getElementById('m-sheet-label').value = txt;
+          if (txt === 'photog-support break') mobileSheetCtx.role = 'photog';
+          else if (txt === 'sales training' || txt === 'camera training') mobileSheetCtx.role = 'other';
+          syncMobileSheetUI();
+          return;
+        }
+      });
+      document.getElementById('m-sheet-close').addEventListener('click', closeMobileShiftSheet);
+      document.getElementById('m-sheet-fill-gap').addEventListener('click', () => {
+        if (!mobileSheetCtx || !mobileSheetCtx.gapStart || !mobileSheetCtx.gapEnd) return;
+        document.getElementById('m-sheet-start').value = mobileSheetCtx.gapStart;
+        document.getElementById('m-sheet-end').value = mobileSheetCtx.gapEnd;
+        syncMobileSheetUI();
+      });
+      document.getElementById('m-sheet-start').addEventListener('change', syncMobileSheetUI);
+      document.getElementById('m-sheet-end').addEventListener('change', syncMobileSheetUI);
+      document.getElementById('m-sheet-save').addEventListener('click', () => {
+        if (!mobileSheetCtx) return;
+        const person = state.staff.find(s => s.id === mobileSheetCtx.staffId);
+        if (!person) return;
+        const sVal = document.getElementById('m-sheet-start').value;
+        const eVal = document.getElementById('m-sheet-end').value;
+        if (!sVal || !eVal || toMin(eVal) <= toMin(sVal)) {
+          showToast('結束時間必須晚過開始時間');
+          return;
+        }
+        const label = document.getElementById('m-sheet-label').value.trim();
+        const role = mobileSheetCtx.role || 'photog';
+
+        pushHistory();
+        if (mobileSheetCtx.blockId) {
+          const blk = person.blocks.find(b => b.id === mobileSheetCtx.blockId);
+          if (blk) {
+            const origS = toMin(blk.start);
+            const origE = toMin(blk.end);
+            if (toMin(sVal) !== origS || toMin(eVal) !== origE) {
+              healVacatedSlot(person, origS, origE, blk.id, 0);
+            }
+            blk.start = sVal;
+            blk.end = eVal;
+            blk.type = role;
+            blk.label = label;
+            carveOverlappingBlocks(person, blk);
+            mergeAdjacentSameType(person);
+          }
+        } else {
+          const nb = { id: uid('b'), start: sVal, end: eVal, type: role, label };
+          person.blocks.push(nb);
+          carveOverlappingBlocks(person, nb);
+          mergeAdjacentSameType(person);
+        }
+        saveState();
+        closeMobileShiftSheet();
+        renderAll();
+        showToast(`已更新 ${person.name} (${sVal}–${eVal})`);
+      });
+      document.getElementById('m-sheet-delete').addEventListener('click', () => {
+        if (!mobileSheetCtx || !mobileSheetCtx.blockId) return;
+        const person = state.staff.find(s => s.id === mobileSheetCtx.staffId);
+        if (!person) return;
+        const targetBlk = person.blocks.find(b => b.id === mobileSheetCtx.blockId);
+        pushHistory();
+        person.blocks = person.blocks.filter(b => b.id !== mobileSheetCtx.blockId);
+        if (targetBlk) {
+          healVacatedSlot(person, toMin(targetBlk.start), toMin(targetBlk.end), null, 0);
+          mergeAdjacentSameType(person);
+        }
+        saveState();
+        closeMobileShiftSheet();
+        renderAll();
+        showToast(`已刪除 ${person.name} 時段（底更已自動還原）`);
+      });
+
+      // Apply initial responsive UI mode (auto mobile portrait on <=820px screens, or user preference)
+      document.body.classList.toggle('is-mobile-ui', uiMode === 'mobile');
       renderAll();
     }
 
