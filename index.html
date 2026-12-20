@@ -1425,8 +1425,8 @@
     // ==================== 團隊共用雲端設定（填好放上 GitHub，全隊同事開同一個 HTML 即自動同步！） ====================
     /* __TEAM_CLOUD_CONFIG_START__ */
     const DEFAULT_CLOUD_CONFIG = {
-      scriptUrl: "https://script.google.com/macros/s/AKfycbwCPeLp44Yue52mHDWS6DPj8P0lp68WaNan9jaEpXKbY-QiiSzDTZPRu5_lEL9TBNV9hA/exec",
-      passcode: "zoda"
+      scriptUrl: '', // ← 貼上 Apps Script 網址（https://script.google.com/macros/s/.../exec）
+      passcode: ''   // ← 貼上團隊密碼（對應 Code.gs 第 19 行 TEAM_PASSCODE）
     };
     /* __TEAM_CLOUD_CONFIG_END__ */
 
@@ -5154,6 +5154,39 @@
       return isPortrait ? renderPortraitPosterCanvases() : renderLandscapePosterCanvases();
     }
 
+    function getPosterVisibleTimeBounds(staffList, covData) {
+      let minM = Infinity, maxM = -Infinity;
+      for (const person of (staffList || [])) {
+        const dr = getDutyRange(person);
+        if (dr.start && dr.end && toMin(dr.end) > toMin(dr.start)) {
+          minM = Math.min(minM, toMin(dr.start));
+          maxM = Math.max(maxM, toMin(dr.end));
+        }
+        for (const b of (person.blocks || [])) {
+          if (b && b.start && b.end && toMin(b.end) > toMin(b.start)) {
+            minM = Math.min(minM, toMin(b.start));
+            maxM = Math.max(maxM, toMin(b.end));
+          }
+        }
+      }
+      if (!isFinite(minM) || !isFinite(maxM) || maxM <= minM) {
+        minM = covData.opStart;
+        maxM = covData.opEnd;
+      }
+      const startHourEff = Math.max(0, Math.floor(minM / 60));
+      const endHourEff = Math.min(24, Math.max(startHourEff + 1, Math.ceil(maxM / 60)));
+      const effStartM = startHourEff * 60;
+      const effEndM = endHourEff * 60;
+      return {
+        startHourEff,
+        endHourEff,
+        effStartM,
+        effEndM,
+        totalM: Math.max(60, effEndM - effStartM),
+        opSpanTxt: `${fromMin(minM)}–${fromMin(maxM)}`
+      };
+    }
+
     // ---------- A4 PORTRAIT (1754 x 2480) VERTICAL TIME-AXIS ZODA PRO POSTER ----------
     function renderPortraitPosterCanvases() {
       const W = 1754, H = 2480;
@@ -5169,15 +5202,13 @@
       const { ics, all } = getStaffSorted();
       const icNames = ics.map(s => s.name).join('、') || '—';
       const covData = computeCoverage();
-      const opSpanTxt = `${fromMin(covData.opStart)}–${fromMin(covData.opEnd)}`;
-
-      const startM = Math.max(state.startHour * 60, Math.floor(covData.opStart / 60) * 60);
-      const endM = Math.min(state.endHour * 60, Math.ceil(covData.opEnd / 60) * 60);
-      const startHourEff = Math.floor(startM / 60);
-      const endHourEff = Math.max(startHourEff + 1, Math.ceil(endM / 60));
-      const totalM = Math.max(60, (endHourEff - startHourEff) * 60);
-      const effStartM = startHourEff * 60;
-      const effEndM = endHourEff * 60;
+      const vis = getPosterVisibleTimeBounds(all, covData);
+      const opSpanTxt = vis.opSpanTxt;
+      const startHourEff = vis.startHourEff;
+      const endHourEff = vis.endHourEff;
+      const totalM = vis.totalM;
+      const effStartM = vis.effStartM;
+      const effEndM = vis.effEndM;
       const hoursSpan = totalM / 60;
 
       // ---- 1. FUSED OFFICIAL ZODA HEADER BANNER & LEGEND RIBBON ----
@@ -5534,14 +5565,15 @@
       const { ics, all } = getStaffSorted();
       const icNames = ics.map(s => s.name).join('、') || '—';
       const covData = computeCoverage();
-      const opSpanTxt = `${fromMin(covData.opStart)}–${fromMin(covData.opEnd)}`;
+      const vis = getPosterVisibleTimeBounds(all, covData);
+      const opSpanTxt = vis.opSpanTxt;
       const bottomMargin = 58;
 
-      const startHourEff = Math.max(state.startHour, Math.floor(covData.opStart / 60));
-      const endHourEff = Math.min(state.endHour, Math.max(startHourEff + 1, Math.ceil(covData.opEnd / 60)));
-      const effStartM = startHourEff * 60;
-      const effEndM = endHourEff * 60;
-      const totalM = Math.max(60, effEndM - effStartM);
+      const startHourEff = vis.startHourEff;
+      const endHourEff = vis.endHourEff;
+      const effStartM = vis.effStartM;
+      const effEndM = vis.effEndM;
+      const totalM = vis.totalM;
 
       // ---- 1. FUSED OFFICIAL ZODA HEADER BANNER & LEGEND RIBBON ----
       let y = 38;
