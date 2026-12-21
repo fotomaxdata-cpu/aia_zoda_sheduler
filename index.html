@@ -1425,8 +1425,8 @@
     // ==================== 團隊共用雲端設定（填好放上 GitHub，全隊同事開同一個 HTML 即自動同步！） ====================
     /* __TEAM_CLOUD_CONFIG_START__ */
     const DEFAULT_CLOUD_CONFIG = {
-      scriptUrl: "https://script.google.com/macros/s/AKfycbwCPeLp44Yue52mHDWS6DPj8P0lp68WaNan9jaEpXKbY-QiiSzDTZPRu5_lEL9TBNV9hA/exec",
-      passcode: "zoda"
+      scriptUrl: '', // ← 貼上 Apps Script 網址（https://script.google.com/macros/s/.../exec）
+      passcode: ''   // ← 貼上團隊密碼（對應 Code.gs 第 19 行 TEAM_PASSCODE）
     };
     /* __TEAM_CLOUD_CONFIG_END__ */
 
@@ -1845,16 +1845,43 @@
       person.blocks = merged;
     }
 
-    // Automatically generate, resize, or remove Lunch & Break blocks based on the selected Lunch mode:
-    // - bring (帶飯): 1h Lunch (60m) + 30m Break
-    // - out   (出外): 1h15m Lunch (75m) + 15m Break
-    // - none  (無Lunch): No Lunch + 30m Break
+    // Duty duration helpers: colleagues with duty time strictly under 6 hours (< 360 mins) get NO break time
+    function getPersonDutyDurationMins(person) {
+      if (!person) return null;
+      const duty = getDutyRange(person);
+      if (duty.start && duty.end) {
+        return Math.max(0, toMin(duty.end) - toMin(duty.start));
+      }
+      const sorted = sortBlocks(person.blocks || []);
+      if (sorted.length > 0) {
+        return Math.max(0, toMin(sorted[sorted.length - 1].end) - toMin(sorted[0].start));
+      }
+      return null;
+    }
+
+    function isPersonUnder6h(person) {
+      const mins = getPersonDutyDurationMins(person);
+      return mins !== null && mins < 360;
+    }
+
+    function getTargetBreakMins(person, mode) {
+      if (isPersonUnder6h(person)) return 0;
+      const cfg = LUNCH_MODES[mode !== undefined ? mode : (person && person.lunchMode) || 'none'] || LUNCH_MODES.none;
+      return cfg.breakMins;
+    }
+
+    // Automatically generate, resize, or remove Lunch & Break blocks based on the selected Lunch mode & duty duration:
+    // - Duty < 6h (< 360 mins): NO Break (0m)! Removes any existing Break blocks.
+    // - Duty >= 6h:
+    //   - bring (帶飯): 1h Lunch (60m) + 30m Break
+    //   - out   (出外): 1h15m Lunch (75m) + 15m Break
+    //   - none  (無Lunch): No Lunch + 30m Break
     function syncLunchAndBreakBlocks(person, mode) {
       if (!person) return;
       person.lunchMode = mode;
       const cfg = LUNCH_MODES[mode] || LUNCH_MODES.none;
       const targetLunch = cfg.mins;       // 60 | 75 | 0
-      const targetBreak = cfg.breakMins;  // 30 | 15
+      const targetBreak = getTargetBreakMins(person, mode);  // 0 if <6h, else 30 | 15
       const minBound = state.startHour * 60;
       const maxBound = state.endHour * 60;
       const snap15 = m => Math.round(m / 15) * 15;
@@ -1868,7 +1895,7 @@
       let spanE = dutyInfo.end
         ? toMin(dutyInfo.end)
         : (sortedAll.length ? toMin(sortedAll[sortedAll.length - 1].end) : Math.min(maxBound, 19 * 60 + 30));
-      if (spanE - spanS < 180) {
+      if ((!dutyInfo.start || !dutyInfo.end) && spanE - spanS < 180) {
         spanS = Math.max(minBound, Math.min(spanS, maxBound - 360));
         spanE = Math.min(maxBound, Math.max(spanE, spanS + 480));
       }
@@ -1937,7 +1964,16 @@
       const existingBreaks = sortBlocks(person.blocks.filter(b => b.type === 'break'));
       const totalBreakMins = existingBreaks.reduce((acc, b) => acc + Math.max(0, toMin(b.end) - toMin(b.start)), 0);
 
-      if (existingBreaks.length > 0) {
+      if (targetBreak === 0) {
+        // Duty time < 6 hours -> NO break time; remove any existing break blocks & heal their slots
+        if (existingBreaks.length > 0) {
+          for (const brk of existingBreaks) {
+            person.blocks = person.blocks.filter(b => b.id !== brk.id);
+            healVacatedSlot(person, toMin(brk.start), toMin(brk.end), null, 0);
+          }
+          mergeAdjacentSameType(person);
+        }
+      } else if (existingBreaks.length > 0) {
         if (totalBreakMins !== targetBreak) {
           const primaryBrk = existingBreaks[0];
           // Remove extra split breaks if switching down (e.g. 2x15m -> 15m) and heal their slots
@@ -1948,7 +1984,7 @@
           resizeBlockToDur(primaryBrk, targetBreak);
         }
       } else {
-        // Generate new Break block (~2h after lunch, or ~65% into shift if no lunch)
+        // Generate new Break block (~2h after lunch, or ~55% into shift if no lunch)
         const curLunch = person.blocks.find(b => b.type === 'lunch');
         let bStart = curLunch
           ? snap15(toMin(curLunch.end) + 120)
@@ -3807,6 +3843,7 @@
             : 'bg-[#f8fafc] text-[#475569] border-[#cbd5e1] hover:bg-[#e2e8f0]');
         const modeChipTxt = isPhotogMode ? '底更: Photog ⇄' : (isSalesMode ? '底更: Sales ⇄' : '底更: duty ⇄');
 
+        const isUnder6h = isPersonUnder6h(person);
         html += `<div class="flex-1 min-w-[126px] px-1.5 py-2 border-r border-[var(--border,#e2e8f0)] ${isIC ? 'bg-[#4f46e5]/10' : ''}">
           <div class="flex items-center justify-center gap-1 cursor-pointer group" data-edit-staff="${person.id}" title="點擊編輯 ${escHtml(person.name)} 資料">
             ${isIC ? '<span class="px-1.5 py-0.2 rounded text-[11px] font-bold bg-[#4f46e5] text-white shrink-0">IC</span>' : ''}
@@ -3817,13 +3854,13 @@
             <select
               data-quick-lunch="${person.id}"
               aria-label="${escHtml(person.name)} 飯鐘及 Break 設定"
-              title="直接揀飯鐘：出外1h15m自動配15m Break；帶飯1h或無Lunch自動配30m Break，並即時生成／調整下方格仔"
+              title="直接揀飯鐘：滿6h出外1h15m配15m Break、帶飯1h或無Lunch配30m Break；未滿6h無Break"
               class="text-[11px] font-semibold rounded-md px-1.5 py-0.5 border border-black/10 cursor-pointer focus:outline-none max-w-full"
               style="background:${lm.badgeBg};color:${lm.badgeText}"
             >
-              <option value="bring" ${modeVal === 'bring' ? 'selected' : ''}>帶飯 1h·休30m</option>
-              <option value="out" ${modeVal === 'out' ? 'selected' : ''}>出外 1h15·休15m</option>
-              <option value="none" ${modeVal === 'none' ? 'selected' : ''}>無Lunch·休30m</option>
+              <option value="bring" ${modeVal === 'bring' ? 'selected' : ''}>${isUnder6h ? '帶飯 1h·無Break' : '帶飯 1h·休30m'}</option>
+              <option value="out" ${modeVal === 'out' ? 'selected' : ''}>${isUnder6h ? '出外 1h15·無Break' : '出外 1h15·休15m'}</option>
+              <option value="none" ${modeVal === 'none' ? 'selected' : ''}>${isUnder6h ? '無Lunch·無Break' : '無Lunch·休30m'}</option>
             </select>
           </div>
           <div class="flex items-center justify-center gap-0.5 mt-1" title="${selTitle}">
@@ -4066,6 +4103,7 @@
         let row = `<div class="flex border-b border-[var(--border)] hover:bg-[var(--background)]/35 transition-colors">`;
         // Left label cell
         const modeVal = person.lunchMode || 'none';
+        const isUnder6h = isPersonUnder6h(person);
         row += `<div class="w-52 shrink-0 px-2.5 py-2 border-r border-[var(--border)] flex flex-col justify-center gap-1">
           <div class="flex items-center justify-between gap-1 cursor-pointer group" data-edit-staff="${person.id}" title="點擊編輯同事資料">
             <div class="flex items-center gap-1.5 min-w-0">
@@ -4080,9 +4118,9 @@
               class="text-[11px] font-semibold rounded px-1 py-0.5 border border-black/10 cursor-pointer focus:outline-none"
               style="background:${lm.badgeBg};color:${lm.badgeText}"
             >
-              <option value="bring" ${modeVal === 'bring' ? 'selected' : ''}>帶飯 1h·休30m</option>
-              <option value="out" ${modeVal === 'out' ? 'selected' : ''}>出外 1h15·休15m</option>
-              <option value="none" ${modeVal === 'none' ? 'selected' : ''}>無Lunch·休30m</option>
+              <option value="bring" ${modeVal === 'bring' ? 'selected' : ''}>${isUnder6h ? '帶飯 1h·無Break' : '帶飯 1h·休30m'}</option>
+              <option value="out" ${modeVal === 'out' ? 'selected' : ''}>${isUnder6h ? '出外 1h15·無Break' : '出外 1h15·休15m'}</option>
+              <option value="none" ${modeVal === 'none' ? 'selected' : ''}>${isUnder6h ? '無Lunch·無Break' : '無Lunch·休30m'}</option>
             </select>
             ${!isIC && duty.start && duty.end ? `<button type="button" data-cycle-duty-mode="${person.id}" class="duty-mode-switch-btn px-1.5 py-0.5 rounded-full text-[10px] font-semibold border leading-none transition-colors shrink-0 ${modeChipCls}" title="點擊切換斜線底框模式：duty time / Other time: photog / Other time: sales">${modeChipTxt}</button>` : ''}
           </div>
@@ -6527,6 +6565,10 @@
 
     function mobileToggleSplitBreak(person) {
       if (!person) return;
+      if (isPersonUnder6h(person)) {
+        showToast(`${person.name} duty time 未滿 6 小時，無 Break 時間`);
+        return;
+      }
       const breaks = sortBlocks(person.blocks).filter(b => b.type === 'break');
       const duty = getDutyRange(person);
       const minB = duty.start ? toMin(duty.start) : state.startHour * 60;
@@ -6736,29 +6778,47 @@
       if (sM < state.startHour * 60) state.startHour = Math.floor(sM / 60);
       if (eM > state.endHour * 60) state.endHour = Math.ceil(eM / 60);
 
-      const hadDuty = !!(getDutyRange(person).start && getDutyRange(person).end);
+      const prevDuty = getDutyRange(person);
+      const hadDuty = !!(prevDuty.start && prevDuty.end);
+      const prevDur = hadDuty ? Math.max(0, toMin(prevDuty.end) - toMin(prevDuty.start)) : null;
       setDutyRange(person, startStr, endStr);
       if (person.group === 'ic' && (!person.otherTimeNote || !person.otherTimeNote.trim())) {
         person.otherTimeNote = 'sales';
       }
 
-      // Smart lunch/break sync: <=6h shift defaults to 無飯 (30m break); >6h shift keeps/generates Lunch+Break inside span!
+      // Smart lunch/break sync:
+      // - < 6h (< 360m): NO Break! (newly set or shortened from >=6h -> 無飯 + 無Break)
+      // - === 6h (360m): 無飯 + 30m Break
+      // - > 6h (> 360m): Lunch + Break inside span
       const shiftDur = eM - sM;
-      const hasLunchOrBreak = (person.blocks || []).some(b => b.type === 'lunch' || b.type === 'break');
-      if (!hadDuty || !hasLunchOrBreak) {
-        const autoMode = shiftDur <= 360 ? 'none' : (person.lunchMode && person.lunchMode !== 'none' ? person.lunchMode : (person.group === 'ic' ? 'out' : 'bring'));
-        syncLunchAndBreakBlocks(person, autoMode);
-      } else {
-        // Re-clamp existing lunch/break cleanly inside the new shift span if they fall outside
-        const outOfBounds = (person.blocks || []).some(b => (b.type === 'lunch' || b.type === 'break') && (toMin(b.start) < sM || toMin(b.end) > eM));
-        if (outOfBounds) {
-          const targetMode = shiftDur <= 360 ? 'none' : (person.lunchMode || 'bring');
-          syncLunchAndBreakBlocks(person, targetMode);
+      const hasLunch = (person.blocks || []).some(b => b.type === 'lunch');
+      const hasBreak = (person.blocks || []).some(b => b.type === 'break');
+      const hasLunchOrBreak = hasLunch || hasBreak;
+
+      // If existing lunch/break falls strictly outside the new shift span, clear those out-of-bounds rest blocks first so sync re-places them inside [sM, eM]
+      const outOfBoundsRests = (person.blocks || []).filter(b => (b.type === 'lunch' || b.type === 'break') && (toMin(b.start) < sM || toMin(b.end) > eM));
+      if (outOfBoundsRests.length > 0) {
+        for (const rb of outOfBoundsRests) {
+          person.blocks = person.blocks.filter(b => b.id !== rb.id);
+          healVacatedSlot(person, toMin(rb.start), toMin(rb.end), null, 0);
         }
+        mergeAdjacentSameType(person);
+      }
+
+      if (shiftDur < 360) {
+        // Under 6 hours: ALWAYS remove Break; clear Lunch too if newly set or shortened from >= 6h
+        const targetMode = (!hadDuty || prevDur === null || prevDur >= 360) ? 'none' : (person.lunchMode || 'none');
+        syncLunchAndBreakBlocks(person, targetMode);
+      } else if (!hadDuty || !hasLunchOrBreak || !hasBreak || outOfBoundsRests.length > 0) {
+        const autoMode = shiftDur === 360
+          ? ((hadDuty && prevDur !== null && prevDur < 360 && person.lunchMode && person.lunchMode !== 'none') ? person.lunchMode : 'none')
+          : ((person.lunchMode && person.lunchMode !== 'none') ? person.lunchMode : (person.group === 'ic' ? 'out' : 'bring'));
+        syncLunchAndBreakBlocks(person, autoMode);
       }
       saveState();
       renderAll();
-      showToast(`${person.name}：${startStr}–${endStr} (${fmtDuration(shiftDur, true)})`);
+      const brkNote = shiftDur < 360 ? ' · 未滿6h無Break' : '';
+      showToast(`${person.name}：${startStr}–${endStr} (${fmtDuration(shiftDur, true)}${brkNote})`);
     }
 
     function fmtShortSpan(s, e) {
@@ -7035,7 +7095,8 @@
           const lmKey = person.lunchMode || 'none';
           const cfg = LUNCH_MODES[lmKey] || LUNCH_MODES.none;
           const breaks = sortBlocks(person.blocks || []).filter(b => b.type === 'break');
-          const canSplit30 = cfg.breakMins === 30;
+          const isUnder6h = isPersonUnder6h(person);
+          const canSplit30 = !isUnder6h && cfg.breakMins === 30;
           const isSplit = breaks.length >= 2;
 
           // Crew Name Picker Strip (inline text box ONLY appears when user taps + 存入!)
@@ -7113,11 +7174,12 @@
               ${presetHtml}
             </div>
 
-            <!-- Row 3: Lunch Mode ONLY (+ optional 2x15m Break split) -->
+            <!-- Row 3: Lunch Mode ONLY (+ optional 2x15m Break split, or 未滿6h無Break badge) -->
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button type="button" data-md-lunchmode="${person.id}|bring" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'bring' ? 'bg-[#dbeafe] border-[#3b82f6] text-[#1d4ed8]' : ''}">帶飯 1h</button>
               <button type="button" data-md-lunchmode="${person.id}|out" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'out' ? 'bg-[#fef3c7] border-[#f59e0b] text-[#b45309]' : ''}">出外 1h15</button>
               <button type="button" data-md-lunchmode="${person.id}|none" class="m-dock-pill h-8 px-2.5 text-[11px] ${lmKey === 'none' ? 'bg-[#0f172a] border-[#0f172a] text-white' : ''}">無飯</button>
+              ${isUnder6h ? '<span class="shrink-0 h-8 px-2.5 rounded-full bg-[#f1f5f9] border border-[#e2e8f0] text-[#64748b] text-[10.5px] font-bold flex items-center whitespace-nowrap">未滿6h無Break</span>' : ''}
               ${canSplit30 ? `<button type="button" data-md-split-break="${person.id}" class="m-dock-pill h-8 px-2.5 text-[11px] ${isSplit ? 'bg-[#ffe4e6] border-[#f43f5e] text-[#be123c]' : 'bg-white border-[#fda4af] text-[#9f1239]'}">${isSplit ? '合返30m' : '✂ 2×15m'}</button>` : ''}
             </div>
           </div>`;
@@ -8133,14 +8195,23 @@
             }
           }
           pushHistory();
+          const prevDur = getPersonDutyDurationMins(person);
+          const nextDur = eM - sM;
           setDutyRange(person, fromMin(sM), fromMin(eM));
           if (isIC && (!person.otherTimeNote || !person.otherTimeNote.trim())) person.otherTimeNote = 'sales';
+          const hasBreakNow = (person.blocks || []).some(b => b.type === 'break');
+          if (nextDur < 360 && hasBreakNow) {
+            syncLunchAndBreakBlocks(person, person.lunchMode || 'none');
+          } else if (nextDur >= 360 && prevDur !== null && prevDur < 360 && !hasBreakNow) {
+            syncLunchAndBreakBlocks(person, person.lunchMode || 'none');
+          }
           saveState();
           renderAll();
+          const brkTag = nextDur < 360 ? ' · 未滿6h無Break' : '';
           if (isIC) {
-            showToast(`🔒 已調整 IC ${person.name} 當值時間：${person.icStart}–${person.icEnd} (${fmtDuration(eM - sM, true)}) · Other time: sales 已鎖定`);
+            showToast(`🔒 已調整 IC ${person.name} 當值時間：${person.icStart}–${person.icEnd} (${fmtDuration(nextDur, true)}${brkTag}) · Other time: sales 已鎖定`);
           } else {
-            showToast(`🔒 已設定 ${person.name} duty time：${person.dutyStart}–${person.dutyEnd} (${fmtDuration(eM - sM, true)}) · 可直接喺斜線上拉 Photog/Sales`);
+            showToast(`🔒 已設定 ${person.name} duty time：${person.dutyStart}–${person.dutyEnd} (${fmtDuration(nextDur, true)}${brkTag})`);
           }
           return;
         }
@@ -8156,9 +8227,11 @@
         saveState();
         renderAll();
         const cfg = LUNCH_MODES[nextMode] || LUNCH_MODES.none;
+        const tBrk = getTargetBreakMins(person, nextMode);
+        const brkStr = tBrk > 0 ? `Break ${tBrk}m` : '無 Break（未滿6h）';
         const summary = cfg.mins > 0
-          ? `Lunch ${fmtDuration(cfg.mins, true)} ＋ Break ${cfg.breakMins}m`
-          : `無 Lunch ＋ Break ${cfg.breakMins}m`;
+          ? `Lunch ${fmtDuration(cfg.mins, true)} ＋ ${brkStr}`
+          : `無 Lunch ＋ ${brkStr}`;
         showToast(`已更新 ${person.name}：${summary}（下方方塊已自動調整）`);
       });
 
@@ -8205,9 +8278,11 @@
         pushHistory();
         let targetPerson = null;
         let modeChanged = false;
+        let prevDur = null;
         if (modalStaffCtx.staffId) {
           const person = state.staff.find(s => s.id === modalStaffCtx.staffId);
           if (person) {
+            prevDur = getPersonDutyDurationMins(person);
             modeChanged = person.lunchMode !== lunchMode;
             person.name = name;
             person.group = group;
@@ -8250,17 +8325,25 @@
           state.staff.push(targetPerson);
           modeChanged = true;
         }
-        if (targetPerson && modeChanged) {
+        const nextDur = targetPerson ? getPersonDutyDurationMins(targetPerson) : null;
+        const hasBreakNow = targetPerson ? (targetPerson.blocks || []).some(b => b.type === 'break') : false;
+        const crossed6h = targetPerson && (
+          (nextDur !== null && nextDur < 360 && hasBreakNow) ||
+          (nextDur !== null && nextDur >= 360 && prevDur !== null && prevDur < 360 && !hasBreakNow)
+        );
+        if (targetPerson && (modeChanged || crossed6h)) {
           syncLunchAndBreakBlocks(targetPerson, lunchMode);
         }
         saveState();
         closeStaffModal();
         renderAll();
-        if (targetPerson && modeChanged) {
+        if (targetPerson && (modeChanged || crossed6h)) {
           const cfg = LUNCH_MODES[lunchMode] || LUNCH_MODES.none;
+          const tBrk = getTargetBreakMins(targetPerson, lunchMode);
+          const brkStr = tBrk > 0 ? `Break ${tBrk}m` : '無 Break（未滿6h）';
           const summary = cfg.mins > 0
-            ? `Lunch ${fmtDuration(cfg.mins, true)} ＋ Break ${cfg.breakMins}m`
-            : `無 Lunch ＋ Break ${cfg.breakMins}m`;
+            ? `Lunch ${fmtDuration(cfg.mins, true)} ＋ ${brkStr}`
+            : `無 Lunch ＋ ${brkStr}`;
           showToast(`已為 ${targetPerson.name} 自動生成／更新 ${summary}`);
         }
       });
@@ -8712,6 +8795,10 @@
             syncLunchAndBreakBlocks(person, mode);
             saveState();
             renderAll();
+            if (isPersonUnder6h(person)) {
+              const cfg = LUNCH_MODES[mode] || LUNCH_MODES.none;
+              showToast(`${person.name}：${cfg.label}（duty 未滿 6h，無 Break）`);
+            }
           }
           return;
         }
@@ -9642,17 +9729,26 @@
             pushHistory();
             const person = state.staff.find(s => s.id === d.staffId);
             if (person) {
+              const prevDur = getPersonDutyDurationMins(person);
+              const nextDur = d.curEnd - d.curStart;
               const sStr = fromMin(d.curStart);
               const eStr = fromMin(d.curEnd);
               setDutyRange(person, sStr, eStr);
               if (person.group === 'ic' && (!person.otherTimeNote || !person.otherTimeNote.trim())) {
                 person.otherTimeNote = 'sales';
               }
+              const hasBreakNow = (person.blocks || []).some(b => b.type === 'break');
+              if (nextDur < 360 && hasBreakNow) {
+                syncLunchAndBreakBlocks(person, person.lunchMode || 'none');
+              } else if (nextDur >= 360 && prevDur !== null && prevDur < 360 && !hasBreakNow) {
+                syncLunchAndBreakBlocks(person, person.lunchMode || 'none');
+              }
               saveState();
+              const brkTag = nextDur < 360 ? ' · 未滿6h無Break' : '';
               if (person.group === 'ic') {
-                showToast(`🔒 已調整 IC ${person.name} 當值時間：${sStr}–${eStr} (${fmtDuration(d.curEnd - d.curStart, true)}) · ${d.dutyLabel} 已鎖定`);
+                showToast(`🔒 已調整 IC ${person.name} 當值時間：${sStr}–${eStr} (${fmtDuration(nextDur, true)}${brkTag}) · ${d.dutyLabel} 已鎖定`);
               } else {
-                showToast(`🔒 已調整 ${person.name} duty time：${sStr}–${eStr} (${fmtDuration(d.curEnd - d.curStart, true)})`);
+                showToast(`🔒 已調整 ${person.name} duty time：${sStr}–${eStr} (${fmtDuration(nextDur, true)}${brkTag})`);
               }
             }
           }
